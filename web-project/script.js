@@ -622,9 +622,13 @@ function update(time) {
   centrifuge.angle = (centrifuge.angle + centrifuge.speed * delta) % (Math.PI * 2);
 
   if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
-    status.textContent = "Drum spinning · press Space to stop";
+    if (status.textContent.trim() !== "Drum spinning · press Space to stop") {
+      status.textContent = "Drum spinning · press Space to stop";
+    }
   } else if (centrifuge.targetSpeed === 0 && centrifuge.speed === 0) {
-    status.textContent = "Drum idle · press Space to spin";
+    if (status.textContent.trim() !== "Drum idle · press Space to spin") {
+      status.textContent = "Drum idle · press Space to spin";
+    }
   }
 
   const horizontal =
