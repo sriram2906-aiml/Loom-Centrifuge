@@ -41,16 +41,21 @@
         id="game-canvas"
         width="960"
         height="540"
-        aria-label="Tapestry loft with a three-node centrifuge cascade: Node A sorts, Node B refines, and Node C collects. Click or drag to move; move with the arrow keys or WASD; hold Shift while moving to dash."
+        aria-label="Tapestry loft with a three-node centrifuge cascade: Node A sorts, Node B refines, and Node C collects. Click or drag to move; move with the arrow keys or WASD; hold Shift while moving to dash; press R to restart the level."
         tabindex="0"
       >
         Your browser does not support the HTML canvas.
       </canvas>
-      <div class="mouse-controls" role="group" aria-label="Mouse centrifuge controls">
+      <div class="mouse-controls" role="group" aria-label="Game and centrifuge controls">
         <button id="spin-toggle" type="button" aria-pressed="false">Spin all nodes</button>
         <button id="spin-counterclockwise" type="button">Rotate counter-clockwise</button>
         <button id="spin-clockwise" type="button">Rotate clockwise</button>
+        <button id="restart-level" type="button">Restart level (R)</button>
+        <button id="sound-toggle" type="button" aria-pressed="true">Sound: On</button>
       </div>
+      <p class="game__feedback" id="feedback-status" aria-live="polite">
+        Ready · press R to restart the current level.
+      </p>
       <section
         class="game-hub"
         id="game-hub"
@@ -162,6 +167,7 @@
         <span>Hold <kbd>Shift</kbd> + move to dash</span>
         <span>Press <kbd>Q</kbd>/<kbd>E</kbd> to set spin direction</span>
         <span>Press <kbd>Space</kbd> to spin all three nodes</span>
+        <span>Press <kbd>R</kbd> to restart the current level</span>
         <span id="rotation-status" aria-live="polite">Spin direction: clockwise</span>
         <span>Node A sorts → Node B refines → Node C collects</span>
         <span>Hold <kbd>J</kbd>/<kbd>L</kbd> to push through the warp</span>

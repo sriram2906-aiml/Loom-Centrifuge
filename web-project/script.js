@@ -24,6 +24,9 @@ const rotationStatus = document.querySelector("#rotation-status");
 const spinToggleButton = document.querySelector("#spin-toggle");
 const counterclockwiseButton = document.querySelector("#spin-counterclockwise");
 const clockwiseButton = document.querySelector("#spin-clockwise");
+const restartButton = document.querySelector("#restart-level");
+const soundToggleButton = document.querySelector("#sound-toggle");
+const feedbackStatus = document.querySelector("#feedback-status");
 const gameHub = document.querySelector("#game-hub");
 const openHubButton = document.querySelector("#open-hub");
 const startLevelOneButton = document.querySelector("#hub-level-one");
@@ -71,6 +74,7 @@ const SCORE_PER_SEPARATED_ORE = 100;
 const LEVEL_COMPLETION_BONUS = 500;
 const STARTING_WARP_LIVES = 3;
 const WARP_STALL_DURATION = 3;
+const ORE_COLLISION_SOUND_COOLDOWN = 180;
 const MAX_DRUM_SPEED = Math.PI * 3;
 const DRUM_ACCELERATION = 7.5;
 const ORE_WALL_RADIUS = 42;
@@ -150,9 +154,75 @@ let warpLives = STARTING_WARP_LIVES;
 let shuttleStallTime = 0;
 let stallPenaltyApplied = false;
 let isRunDefeated = false;
+let soundEnabled = true;
+let audioContext = null;
+let lastOreCollisionSoundAt = -Infinity;
+
+const SOUND_EFFECTS = {
+  start: [440, 660],
+  restart: [330, 440, 660],
+  spin: [220, 330],
+  stop: [330, 220],
+  crossing: [440, 587, 784],
+  separation: [660],
+  collision: [180],
+  collect: [784],
+  victory: [523, 659, 784, 1047],
+  defeat: [392, 293, 196],
+};
 
 function getLevelSettings() {
   return LEVEL_SETTINGS[currentLevel];
+}
+
+function updateSoundButton() {
+  soundToggleButton.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+  soundToggleButton.setAttribute("aria-pressed", String(soundEnabled));
+}
+
+function playSound(effect) {
+  if (!soundEnabled) {
+    return;
+  }
+
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    soundEnabled = false;
+    updateSoundButton();
+    feedbackStatus.textContent = "Sound effects are not supported by this browser.";
+    return;
+  }
+
+  if (!audioContext) {
+    audioContext = new AudioContextConstructor();
+  }
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+
+  SOUND_EFFECTS[effect].forEach((frequency, index) => {
+    const startTime = audioContext.currentTime + index * 0.085;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency, startTime);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.11, startTime + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.14);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.15);
+  });
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  updateSoundButton();
+  feedbackStatus.textContent = soundEnabled ? "Sound effects on." : "Sound effects muted.";
+  if (soundEnabled) {
+    playSound("start");
+  }
 }
 
 function getOreSeparationCounts() {
@@ -259,6 +329,8 @@ function updateLevelCompletion() {
   victoryScore.textContent = currentScore.toLocaleString();
   replayButton.textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
   if (victoryScreen.hidden) {
+    feedbackStatus.textContent = `Level ${currentLevel} complete! Final score: ${currentScore.toLocaleString()}.`;
+    playSound("victory");
     victoryScreen.hidden = false;
     replayButton.focus();
   }
@@ -272,6 +344,8 @@ function showDefeatScreen() {
   defeatLevel.textContent = String(currentLevel);
   defeatScore.textContent = currentScore.toLocaleString();
   status.textContent = "Run over · retry the level or return to the Game Hub";
+  feedbackStatus.textContent = `Level ${currentLevel} ended. Restart to try again.`;
+  playSound("defeat");
   defeatScreen.hidden = false;
   retryButton.focus();
   updateGameHubPresentation();
@@ -496,10 +570,16 @@ function restartCurrentLevel() {
   keys.clear();
   resetOreBatch();
   status.textContent = "Rig idle · press Space to spin all three nodes";
+  feedbackStatus.textContent = `Level ${currentLevel} reset.`;
   updateLevelPresentation();
   victoryScreen.hidden = true;
   defeatScreen.hidden = true;
   canvas.focus();
+}
+
+function restartGame() {
+  restartCurrentLevel();
+  playSound("restart");
 }
 
 function startLevel(level) {
@@ -510,6 +590,8 @@ function startLevel(level) {
   currentLevel = level;
   gameHub.hidden = true;
   restartCurrentLevel();
+  feedbackStatus.textContent = `Level ${currentLevel} started.`;
+  playSound("start");
 }
 
 function openGameHub() {
@@ -540,7 +622,7 @@ function handleVictoryAction() {
     startLevel(2);
     return;
   }
-  restartCurrentLevel();
+  restartGame();
 }
 
 function updateSpinButton() {
@@ -572,11 +654,15 @@ function toggleCentrifuge() {
     centrifuge.targetSpeed = MAX_DRUM_SPEED;
     levelHint.textContent =
       "Rig running. Follow the ore through sorting, refining, and collection.";
+    feedbackStatus.textContent = "Centrifuge spinning.";
+    playSound("spin");
   } else {
     centrifuge.targetSpeed = 0;
     levelHint.textContent = isCurrentLevelComplete()
       ? `Level ${currentLevel} complete! Warp cleared and all 6 ore pieces reached Node C.`
       : "Rig paused. Press Space again to resume this batch.";
+    feedbackStatus.textContent = "Centrifuge slowing down.";
+    playSound("stop");
   }
   status.textContent =
     centrifuge.targetSpeed === 0 ? "Rig slowing down" : "Rig accelerating";
@@ -858,6 +944,9 @@ function collectOreFragment(fragment) {
   collectedOreCount++;
   collectionStatus.textContent =
     `Node C received: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
+  feedbackStatus.textContent =
+    `Ore delivered to Node C (${collectedOreCount}/${mixedOreSprite.fragments.length}).`;
+  playSound("collect");
   updateLevelCompletion();
 }
 
@@ -1032,6 +1121,11 @@ function resolveOreCollisions() {
 
         const impulse =
           (-(1 + ORE_CONTACT_RESTITUTION) * normalSpeed) / inverseMassSum;
+        const collisionTime = performance.now();
+        if (collisionTime - lastOreCollisionSoundAt >= ORE_COLLISION_SOUND_COOLDOWN) {
+          lastOreCollisionSoundAt = collisionTime;
+          playSound("collision");
+        }
         a.vx -= normalX * impulse * inverseMassA;
         a.vy -= normalY * impulse * inverseMassA;
         b.vx += normalX * impulse * inverseMassB;
@@ -1095,6 +1189,8 @@ function updateOreSeparation(delta, spinProgress) {
       if (!fragment.scoreAwarded) {
         fragment.scoreAwarded = true;
         addScore(SCORE_PER_SEPARATED_ORE);
+        feedbackStatus.textContent = "Ore separated correctly (+100 points).";
+        playSound("separation");
       }
     }
   });
@@ -1120,6 +1216,8 @@ function recordWeftRow(edge) {
   wovenRows.push(WEFT_COLORS[totalWovenRows % WEFT_COLORS.length]);
   totalWovenRows++;
   addScore(SCORE_PER_WARP_PASS);
+  feedbackStatus.textContent = `Warp crossing cleared (+${SCORE_PER_WARP_PASS} points).`;
+  playSound("crossing");
   if (wovenRows.length > 8) {
     wovenRows.shift();
   }
@@ -1833,6 +1931,18 @@ const movementKeys = new Set([
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
   if (
+    key === "r" &&
+    !event.repeat &&
+    gameHub.hidden &&
+    (document.activeElement === canvas ||
+      !victoryScreen.hidden ||
+      !defeatScreen.hidden)
+  ) {
+    event.preventDefault();
+    restartGame();
+    return;
+  }
+  if (
     !victoryScreen.hidden ||
     !defeatScreen.hidden ||
     document.activeElement !== canvas
@@ -1892,6 +2002,8 @@ canvas.addEventListener("pointermove", (event) => {
 });
 replayButton.addEventListener("click", handleVictoryAction);
 victoryHubButton.addEventListener("click", openGameHub);
+restartButton.addEventListener("click", restartGame);
+soundToggleButton.addEventListener("click", toggleSound);
 retryButton.addEventListener("click", () => startLevel(currentLevel));
 defeatHubButton.addEventListener("click", openGameHub);
 openHubButton.addEventListener("click", openGameHub);
@@ -1910,6 +2022,7 @@ clockwiseButton.addEventListener("click", () => setSpinDirection(1));
 
 updateLevelPresentation();
 updateLivesPresentation();
+updateSoundButton();
 updateSpinButton();
 resizeCanvas();
 startLevelOneButton.focus();

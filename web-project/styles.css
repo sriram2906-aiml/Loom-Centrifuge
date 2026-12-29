@@ -216,6 +216,14 @@ canvas:focus-visible {
   outline-offset: 2px;
 }
 
+.game__feedback {
+  min-height: 1.2em;
+  margin: -0.5rem 0 1rem;
+  color: #d7b16e;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
 .level-victory {
   position: fixed;
   z-index: 1;
