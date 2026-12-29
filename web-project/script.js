@@ -51,6 +51,23 @@ const wovenRows = [];
 let totalWovenRows = 0;
 let collectedOreCount = 0;
 
+function isLevelOneComplete() {
+  return (
+    totalWovenRows >= REQUIRED_WARP_PASSES &&
+    collectedOreCount === mixedOreSprite.fragments.length
+  );
+}
+
+function updateLevelCompletion() {
+  if (!isLevelOneComplete()) {
+    return false;
+  }
+
+  levelHint.textContent =
+    "Level 1 complete! Warp cleared and all 6 ore pieces reached Node B.";
+  return true;
+}
+
 function intersectsAabb(first, second) {
   return (
     first.x < second.x + second.width &&
@@ -407,9 +424,7 @@ function collectOreFragment(fragment) {
   collectedOreCount++;
   collectionStatus.textContent =
     `Node B received: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
-  if (collectedOreCount === mixedOreSprite.fragments.length) {
-    levelHint.textContent = "Level 1 complete! All 6 ore pieces reached Node B.";
-  }
+  updateLevelCompletion();
 }
 
 function beginOreTransfer(fragment) {
@@ -644,6 +659,9 @@ function recordWeftRow(edge) {
     wovenRows.shift();
   }
   weaveStatus.textContent = `Woven rows: ${totalWovenRows}`;
+  if (updateLevelCompletion()) {
+    return;
+  }
   if (totalWovenRows === REQUIRED_WARP_PASSES) {
     levelHint.textContent = "Warp cleared! Press Space to start the two-node centrifuge.";
   }
@@ -1253,8 +1271,8 @@ window.addEventListener("keydown", (event) => {
     } else {
       centrifuge.targetSpeed = 0;
       levelHint.textContent =
-        collectedOreCount === mixedOreSprite.fragments.length
-          ? "Level 1 complete! All 6 ore pieces reached Node B."
+        isLevelOneComplete()
+          ? "Level 1 complete! Warp cleared and all 6 ore pieces reached Node B."
           : "Rig paused. Press Space again to resume this batch.";
     }
     status.textContent =
