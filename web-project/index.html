@@ -33,11 +33,16 @@
         id="game-canvas"
         width="960"
         height="540"
-        aria-label="Tapestry loft with a three-node centrifuge cascade: Node A sorts, Node B refines, and Node C collects. Move with the arrow keys or WASD; hold Shift while moving to dash; press Q or E to choose spin direction and Space to start or stop all nodes."
+        aria-label="Tapestry loft with a three-node centrifuge cascade: Node A sorts, Node B refines, and Node C collects. Click or drag to move; move with the arrow keys or WASD; hold Shift while moving to dash."
         tabindex="0"
       >
         Your browser does not support the HTML canvas.
       </canvas>
+      <div class="mouse-controls" role="group" aria-label="Mouse centrifuge controls">
+        <button id="spin-toggle" type="button" aria-pressed="false">Spin all nodes</button>
+        <button id="spin-counterclockwise" type="button">Rotate counter-clockwise</button>
+        <button id="spin-clockwise" type="button">Rotate clockwise</button>
+      </div>
       <section
         class="level-victory"
         id="level-victory"

@@ -104,6 +104,35 @@ canvas:focus-visible {
   box-shadow: 0 0 0 3px rgb(239 189 120 / 25%);
 }
 
+.mouse-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+
+.mouse-controls button {
+  padding: 0.55rem 0.8rem;
+  color: #f5e8d5;
+  font: inherit;
+  font-size: 0.8rem;
+  background: #45352c;
+  border: 1px solid #806246;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.mouse-controls button:hover {
+  background: #604835;
+  border-color: #d9aa5d;
+}
+
+.mouse-controls button:focus-visible {
+  outline: 3px solid #efbd78;
+  outline-offset: 2px;
+}
+
 .level-victory {
   position: absolute;
   z-index: 1;

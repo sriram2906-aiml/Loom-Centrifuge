@@ -16,6 +16,9 @@ const victoryTitle = document.querySelector("#victory-title");
 const victoryMessage = document.querySelector("#victory-message");
 const dashStatus = document.querySelector("#dash-status");
 const rotationStatus = document.querySelector("#rotation-status");
+const spinToggleButton = document.querySelector("#spin-toggle");
+const counterclockwiseButton = document.querySelector("#spin-counterclockwise");
+const clockwiseButton = document.querySelector("#spin-clockwise");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 const PLAYER_START_X = 212;
@@ -38,6 +41,7 @@ const player = {
   dashDirectionX: 0,
   dashDirectionY: 0,
 };
+const mouseTarget = { x: 0, y: 0, active: false };
 const PLAYER_DASH_SPEED = 960;
 const PLAYER_DASH_DURATION = 0.14;
 const PLAYER_DASH_COOLDOWN = 1;
@@ -200,6 +204,8 @@ function collidesWithProps(x, y) {
 }
 
 function movePlayer(horizontal, vertical) {
+  const startingX = player.x;
+  const startingY = player.y;
   const steps = Math.max(
     1,
     Math.ceil(Math.max(Math.abs(horizontal), Math.abs(vertical)) / PLAYER_MOVE_STEP)
@@ -218,6 +224,8 @@ function movePlayer(horizontal, vertical) {
       player.y = nextY;
     }
   }
+
+  return player.x !== startingX || player.y !== startingY;
 }
 
 const mixedOreSprite = {
@@ -357,6 +365,8 @@ function restartCurrentLevel() {
   centrifuge.targetSpeed = 0;
   centrifuge.direction = 1;
   rotationStatus.textContent = "Spin direction: clockwise";
+  mouseTarget.active = false;
+  updateSpinButton();
   keys.clear();
   resetOreBatch();
   status.textContent = "Rig idle · press Space to spin all three nodes";
@@ -370,6 +380,46 @@ function handleVictoryAction() {
     currentLevel = 2;
   }
   restartCurrentLevel();
+}
+
+function updateSpinButton() {
+  const isSpinning = centrifuge.targetSpeed > 0;
+  spinToggleButton.textContent = isSpinning ? "Stop all nodes" : "Spin all nodes";
+  spinToggleButton.setAttribute("aria-pressed", String(isSpinning));
+}
+
+function setSpinDirection(direction) {
+  centrifuge.direction = direction;
+  rotationStatus.textContent =
+    direction < 0 ? "Spin direction: counter-clockwise" : "Spin direction: clockwise";
+}
+
+function toggleCentrifuge() {
+  if (centrifuge.targetSpeed === 0) {
+    const requiredWarpPasses = getLevelSettings().requiredWarpPasses;
+    if (totalWovenRows < requiredWarpPasses) {
+      const remainingPasses = requiredWarpPasses - totalWovenRows;
+      levelHint.textContent =
+        `Clear the tangled warp with ${remainingPasses} more shuttle crossing${remainingPasses === 1 ? "" : "s"}.`;
+      return;
+    }
+
+    if (collectedOreCount === mixedOreSprite.fragments.length) {
+      resetOreBatch();
+    }
+
+    centrifuge.targetSpeed = MAX_DRUM_SPEED;
+    levelHint.textContent =
+      "Rig running. Follow the ore through sorting, refining, and collection.";
+  } else {
+    centrifuge.targetSpeed = 0;
+    levelHint.textContent = isCurrentLevelComplete()
+      ? `Level ${currentLevel} complete! Warp cleared and all 6 ore pieces reached Node C.`
+      : "Rig paused. Press Space again to resume this batch.";
+  }
+  status.textContent =
+    centrifuge.targetSpeed === 0 ? "Rig slowing down" : "Rig accelerating";
+  updateSpinButton();
 }
 
 const keys = new Set();
@@ -404,6 +454,35 @@ function startPlayerDash() {
   player.dashTime = PLAYER_DASH_DURATION;
   player.dashCooldown = PLAYER_DASH_COOLDOWN;
   dashStatus.textContent = "Dash recharging";
+}
+
+function updateMouseTarget(event) {
+  const bounds = canvas.getBoundingClientRect();
+  const style = window.getComputedStyle(canvas);
+  const borderLeft = parseFloat(style.borderLeftWidth);
+  const borderRight = parseFloat(style.borderRightWidth);
+  const borderTop = parseFloat(style.borderTopWidth);
+  const borderBottom = parseFloat(style.borderBottomWidth);
+  const contentWidth = bounds.width - borderLeft - borderRight;
+  const contentHeight = bounds.height - borderTop - borderBottom;
+
+  mouseTarget.x = Math.max(
+    0,
+    Math.min(
+      GAME_WIDTH - player.size,
+      ((event.clientX - bounds.left - borderLeft) / contentWidth) * GAME_WIDTH -
+        player.size / 2
+    )
+  );
+  mouseTarget.y = Math.max(
+    0,
+    Math.min(
+      GAME_HEIGHT - player.size,
+      ((event.clientY - bounds.top - borderTop) / contentHeight) * GAME_HEIGHT -
+        player.size / 2
+    )
+  );
+  mouseTarget.active = true;
 }
 
 function resizeCanvas() {
@@ -1428,6 +1507,20 @@ function draw() {
   context.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
   drawBackground();
 
+  if (mouseTarget.active) {
+    const targetX = mouseTarget.x + player.size / 2;
+    const targetY = mouseTarget.y + player.size / 2;
+    context.strokeStyle = "rgb(245 210 139 / 80%)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(targetX, targetY, 8, 0, Math.PI * 2);
+    context.moveTo(targetX - 12, targetY);
+    context.lineTo(targetX + 12, targetY);
+    context.moveTo(targetX, targetY - 12);
+    context.lineTo(targetX, targetY + 12);
+    context.stroke();
+  }
+
   context.fillStyle = "#60a5fa";
   context.shadowColor = "rgb(96 165 250 / 45%)";
   context.shadowBlur = 18;
@@ -1518,11 +1611,28 @@ function update(time) {
   }
 
   const normalDelta = delta - dashDelta;
-  if (normalDelta > 0) {
+  if (normalDelta > 0 && direction.active) {
+    mouseTarget.active = false;
     movePlayer(
       direction.x * player.speed * normalDelta,
       direction.y * player.speed * normalDelta
     );
+  } else if (normalDelta > 0 && mouseTarget.active) {
+    const targetX = mouseTarget.x - player.x;
+    const targetY = mouseTarget.y - player.y;
+    const distance = Math.hypot(targetX, targetY);
+    if (distance <= 1) {
+      mouseTarget.active = false;
+    } else {
+      const travelDistance = Math.min(distance, player.speed * normalDelta);
+      const moved = movePlayer(
+        (targetX / distance) * travelDistance,
+        (targetY / distance) * travelDistance
+      );
+      if (!moved || travelDistance === distance) {
+        mouseTarget.active = false;
+      }
+    }
   }
 
   draw();
@@ -1553,40 +1663,11 @@ window.addEventListener("keydown", (event) => {
     if (event.repeat) {
       return;
     }
-
-    if (centrifuge.targetSpeed === 0) {
-      const requiredWarpPasses = getLevelSettings().requiredWarpPasses;
-      if (totalWovenRows < requiredWarpPasses) {
-        const remainingPasses = requiredWarpPasses - totalWovenRows;
-        levelHint.textContent =
-          `Clear the tangled warp with ${remainingPasses} more shuttle crossing${remainingPasses === 1 ? "" : "s"}.`;
-        return;
-      }
-
-      if (collectedOreCount === mixedOreSprite.fragments.length) {
-        resetOreBatch();
-      }
-
-      centrifuge.targetSpeed = MAX_DRUM_SPEED;
-      levelHint.textContent =
-        "Rig running. Follow the ore through sorting, refining, and collection.";
-    } else {
-      centrifuge.targetSpeed = 0;
-      levelHint.textContent =
-        isCurrentLevelComplete()
-          ? `Level ${currentLevel} complete! Warp cleared and all 6 ore pieces reached Node C.`
-          : "Rig paused. Press Space again to resume this batch.";
-    }
-    status.textContent =
-      centrifuge.targetSpeed === 0 ? "Rig slowing down" : "Rig accelerating";
+    toggleCentrifuge();
   } else if (key === "q" || key === "e") {
     event.preventDefault();
     if (!event.repeat) {
-      centrifuge.direction = key === "q" ? -1 : 1;
-      rotationStatus.textContent =
-        centrifuge.direction < 0
-          ? "Spin direction: counter-clockwise"
-          : "Spin direction: clockwise";
+      setSpinDirection(key === "q" ? -1 : 1);
     }
   } else if (key === "shift") {
     event.preventDefault();
@@ -1607,12 +1688,32 @@ window.addEventListener("keyup", (event) => {
   keys.delete(event.key.toLowerCase());
 });
 
-window.addEventListener("blur", () => keys.clear());
+window.addEventListener("blur", () => {
+  keys.clear();
+  mouseTarget.active = false;
+});
 window.addEventListener("resize", resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(canvas);
-canvas.addEventListener("pointerdown", () => canvas.focus());
+canvas.addEventListener("pointerdown", (event) => {
+  canvas.focus();
+  if (event.button !== 0) {
+    return;
+  }
+
+  updateMouseTarget(event);
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove", (event) => {
+  if ((event.buttons & 1) === 1) {
+    updateMouseTarget(event);
+  }
+});
 replayButton.addEventListener("click", handleVictoryAction);
+spinToggleButton.addEventListener("click", toggleCentrifuge);
+counterclockwiseButton.addEventListener("click", () => setSpinDirection(-1));
+clockwiseButton.addEventListener("click", () => setSpinDirection(1));
 
 updateLevelPresentation();
+updateSpinButton();
 resizeCanvas();
 window.requestAnimationFrame(update);
