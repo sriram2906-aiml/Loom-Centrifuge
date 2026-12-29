@@ -682,7 +682,7 @@ function drawCentrifuge(x, y, rotation, spinProgress) {
 
   const drumY = y - 6;
   drawAngledBumperWell(x, drumY);
-  drawOreCollectorRing(x, drumY, 78);
+  drawOreCollectorRing(x, drumY, COLLECTOR_RING_RADIUS);
   const drum = context.createRadialGradient(x - 14, drumY - 18, 8, x, drumY, 71);
   drum.addColorStop(0, "#71817b");
   drum.addColorStop(0.72, "#334a4a");
@@ -767,6 +767,7 @@ function drawCentrifuge(x, y, rotation, spinProgress) {
     context.fill();
   }
 
+  drawCollectorContents(x, drumY, rotation);
   context.restore();
 }
 
@@ -1089,8 +1090,14 @@ window.addEventListener("keydown", (event) => {
       return;
     }
 
-    centrifuge.targetSpeed =
-      centrifuge.targetSpeed === 0 ? MAX_DRUM_SPEED : 0;
+    if (centrifuge.targetSpeed === 0) {
+      if (collectedOreCount === mixedOreSprite.fragments.length) {
+        resetOreBatch();
+      }
+      centrifuge.targetSpeed = MAX_DRUM_SPEED;
+    } else {
+      centrifuge.targetSpeed = 0;
+    }
     status.textContent =
       centrifuge.targetSpeed === 0 ? "Drum slowing down" : "Drum accelerating";
   } else if (movementKeys.has(key)) {
