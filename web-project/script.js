@@ -19,6 +19,9 @@ const MAX_DRUM_SPEED = Math.PI * 3;
 const DRUM_ACCELERATION = 7.5;
 const ORE_WALL_RADIUS = 42;
 const ORE_GRAVITY = 36;
+const ORE_WALL_RESTITUTION = 0.44;
+const ORE_CONTACT_RESTITUTION = 0.42;
+const ORE_CONTACT_FRICTION = 0.12;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
@@ -352,57 +355,94 @@ function updateOrePhysics(delta) {
     fragment.x += fragment.vx * delta;
     fragment.y += fragment.vy * delta;
 
-    const nextRadius = Math.hypot(fragment.x, fragment.y);
-    const wallLimit = ORE_WALL_RADIUS - fragment.size * 0.45;
-    if (nextRadius > wallLimit) {
-      const normalX = fragment.x / nextRadius;
-      const normalY = fragment.y / nextRadius;
-      fragment.x = normalX * wallLimit;
-      fragment.y = normalY * wallLimit;
-
-      const outwardSpeed = fragment.vx * normalX + fragment.vy * normalY;
-      if (outwardSpeed > 0) {
-        fragment.vx -= normalX * outwardSpeed * 1.35;
-        fragment.vy -= normalY * outwardSpeed * 1.35;
-      }
-    }
+    resolveOreWallCollision(fragment);
   });
 
   resolveOreCollisions();
 }
 
+function resolveOreWallCollision(fragment) {
+  const radius = Math.hypot(fragment.x, fragment.y);
+  const wallLimit = ORE_WALL_RADIUS - fragment.size * 0.45;
+  if (radius <= wallLimit) {
+    return;
+  }
+
+  const normalX = fragment.x / radius;
+  const normalY = fragment.y / radius;
+  fragment.x = normalX * wallLimit;
+  fragment.y = normalY * wallLimit;
+
+  const outwardSpeed = fragment.vx * normalX + fragment.vy * normalY;
+  if (outwardSpeed > 0) {
+    const bounce = (1 + ORE_WALL_RESTITUTION) * outwardSpeed;
+    fragment.vx -= normalX * bounce;
+    fragment.vy -= normalY * bounce;
+
+    const tangentX = -normalY;
+    const tangentY = normalX;
+    const tangentialSpeed = fragment.vx * tangentX + fragment.vy * tangentY;
+    fragment.vx -= tangentX * tangentialSpeed * ORE_CONTACT_FRICTION;
+    fragment.vy -= tangentY * tangentialSpeed * ORE_CONTACT_FRICTION;
+  }
+}
+
 function resolveOreCollisions() {
   const fragments = mixedOreSprite.fragments;
-  for (let first = 0; first < fragments.length; first++) {
-    for (let second = first + 1; second < fragments.length; second++) {
-      const a = fragments[first];
-      const b = fragments[second];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const distance = Math.hypot(dx, dy);
-      const minimumDistance = (a.size + b.size) * 0.72;
-      if (distance >= minimumDistance) {
-        continue;
-      }
+  for (let pass = 0; pass < 3; pass++) {
+    for (let first = 0; first < fragments.length; first++) {
+      for (let second = first + 1; second < fragments.length; second++) {
+        const a = fragments[first];
+        const b = fragments[second];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const distance = Math.hypot(dx, dy);
+        const minimumDistance = (a.size + b.size) * 0.72;
+        if (distance >= minimumDistance) {
+          continue;
+        }
 
-      const normalX = distance === 0 ? 1 : dx / distance;
-      const normalY = distance === 0 ? 0 : dy / distance;
-      const overlap = (minimumDistance - distance) * 0.5;
-      a.x -= normalX * overlap;
-      a.y -= normalY * overlap;
-      b.x += normalX * overlap;
-      b.y += normalY * overlap;
+        const normalX = distance === 0 ? 1 : dx / distance;
+        const normalY = distance === 0 ? 0 : dy / distance;
+        const inverseMassA = 1 / ((0.2 + a.density) * (a.size / 6) ** 2);
+        const inverseMassB = 1 / ((0.2 + b.density) * (b.size / 6) ** 2);
+        const inverseMassSum = inverseMassA + inverseMassB;
+        const overlap = (minimumDistance - distance) * 0.82;
+        a.x -= normalX * overlap * (inverseMassA / inverseMassSum);
+        a.y -= normalY * overlap * (inverseMassA / inverseMassSum);
+        b.x += normalX * overlap * (inverseMassB / inverseMassSum);
+        b.y += normalY * overlap * (inverseMassB / inverseMassSum);
 
-      const relativeSpeed = (b.vx - a.vx) * normalX + (b.vy - a.vy) * normalY;
-      if (relativeSpeed < 0) {
-        const impulse = relativeSpeed * 0.58;
-        a.vx += normalX * impulse;
-        a.vy += normalY * impulse;
-        b.vx -= normalX * impulse;
-        b.vy -= normalY * impulse;
+        const relativeX = b.vx - a.vx;
+        const relativeY = b.vy - a.vy;
+        const normalSpeed = relativeX * normalX + relativeY * normalY;
+        if (normalSpeed >= 0) {
+          continue;
+        }
+
+        const impulse =
+          (-(1 + ORE_CONTACT_RESTITUTION) * normalSpeed) / inverseMassSum;
+        a.vx -= normalX * impulse * inverseMassA;
+        a.vy -= normalY * impulse * inverseMassA;
+        b.vx += normalX * impulse * inverseMassB;
+        b.vy += normalY * impulse * inverseMassB;
+
+        const tangentX = -normalY;
+        const tangentY = normalX;
+        const tangentSpeed = relativeX * tangentX + relativeY * tangentY;
+        const frictionImpulse = Math.max(
+          -impulse * ORE_CONTACT_FRICTION,
+          Math.min(impulse * ORE_CONTACT_FRICTION, -tangentSpeed / inverseMassSum)
+        );
+        a.vx -= tangentX * frictionImpulse * inverseMassA;
+        a.vy -= tangentY * frictionImpulse * inverseMassA;
+        b.vx += tangentX * frictionImpulse * inverseMassB;
+        b.vy += tangentY * frictionImpulse * inverseMassB;
       }
     }
   }
+
+  fragments.forEach(resolveOreWallCollision);
 }
 
 function recordWeftRow(edge) {
