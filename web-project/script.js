@@ -1757,6 +1757,11 @@ function update(time) {
       tangleActive && Math.abs(shuttle.x - knotX) <= WARP_KNOT_RADIUS;
   }
   updateWarpStall(delta);
+  if (isRunDefeated) {
+    draw();
+    window.requestAnimationFrame(update);
+    return;
+  }
 
   if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
     if (status.textContent.trim() !== "Rig spinning · press Space to stop") {
