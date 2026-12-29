@@ -11,7 +11,7 @@
     <main class="game">
       <header class="game__header">
         <div>
-          <p class="eyebrow">LEVEL 1 · BEGINNER</p>
+          <p class="eyebrow" id="level-label">LEVEL 1 · BEGINNER</p>
           <h1>Tapestry Loft</h1>
         </div>
         <p class="game__status" id="game-status" aria-live="polite">
@@ -21,7 +21,7 @@
       <section class="level-brief" aria-labelledby="level-title">
         <div>
           <p class="level-brief__tag" id="level-title">OBJECTIVE</p>
-          <p class="level-brief__goal">
+          <p class="level-brief__goal" id="level-goal">
             Push the shuttle through 3 tangled-warp crossings, then route all 6 ore pieces through the sort, refine, and collector nodes.
           </p>
         </div>
@@ -48,13 +48,13 @@
         hidden
       >
         <div class="level-victory__card">
-          <p class="level-victory__eyebrow">LEVEL 1 CLEARED</p>
+          <p class="level-victory__eyebrow" id="victory-eyebrow">LEVEL 1 CLEARED</p>
           <h2 id="victory-title">A masterful separation!</h2>
           <p id="victory-message">
             You untangled the warp and routed all 6 ore pieces through sorting and refining into Node C.
           </p>
           <button class="level-victory__button" id="replay-level" type="button">
-            Replay Level 1
+            Start Level 2
           </button>
         </div>
       </section>

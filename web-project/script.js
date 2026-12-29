@@ -1,6 +1,8 @@
 const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
+const levelLabel = document.querySelector("#level-label");
+const levelGoal = document.querySelector("#level-goal");
 const levelHint = document.querySelector("#level-hint");
 const weaveStatus = document.querySelector("#weave-status");
 const oreStatus = document.querySelector("#ore-status");
@@ -8,6 +10,9 @@ const oreProgress = document.querySelector("#ore-progress");
 const collectionStatus = document.querySelector("#collection-status");
 const victoryScreen = document.querySelector("#level-victory");
 const replayButton = document.querySelector("#replay-level");
+const victoryEyebrow = document.querySelector("#victory-eyebrow");
+const victoryTitle = document.querySelector("#victory-title");
+const victoryMessage = document.querySelector("#victory-message");
 const dashStatus = document.querySelector("#dash-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
@@ -43,22 +48,48 @@ const ORE_WALL_RESTITUTION = 0.44;
 const ORE_CONTACT_RESTITUTION = 0.42;
 const ORE_CONTACT_FRICTION = 0.12;
 const DENSITY_SPLIT = 0.65;
-const SEPARATION_SPIN_THRESHOLD = 0.4;
 const ORE_SORTING_STRENGTH = 8;
 const COLLECTOR_RING_RADIUS = 78;
 const COLLECTOR_ENTRY_RADIUS = 68;
-const COLLECTOR_SPIN_THRESHOLD = 0.82;
 const ORE_EJECTION_SPEED = 180;
 const TRANSFER_DURATION = 1.1;
-const REFINEMENT_DURATION = 0.7;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
 const WARP_KNOT_X = 84;
 const WARP_KNOT_RADIUS = 14;
-const WARP_MAX_RESISTANCE = 0.62;
-const REQUIRED_WARP_PASSES = 3;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
 const NODE_LABELS = ["NODE A · SORT", "NODE B · REFINE", "NODE C · COLLECT"];
+const LEVEL_SETTINGS = {
+  1: {
+    label: "LEVEL 1 · BEGINNER",
+    goal:
+      "Push the shuttle through 3 tangled-warp crossings, then route all 6 ore pieces through the sort, refine, and collector nodes.",
+    hint: "No timer or penalties. The warp snags the shuttle; keep holding L/J to push through.",
+    requiredWarpPasses: 3,
+    maxWarpResistance: 0.62,
+    separationSpinThreshold: 0.4,
+    collectorSpinThreshold: 0.82,
+    refinementDuration: 0.7,
+    victoryTitle: "A masterful separation!",
+    victoryMessage:
+      "You untangled the warp and routed all 6 ore pieces through sorting and refining into Node C.",
+  },
+  2: {
+    label: "LEVEL 2 · ADVANCED",
+    goal:
+      "Push through 5 stronger warp snags, then keep the cascade spinning to refine and collect all 6 ore pieces.",
+    hint:
+      "Advanced run: the warp resists more, separation needs higher spin, and Node B refines longer.",
+    requiredWarpPasses: 5,
+    maxWarpResistance: 0.76,
+    separationSpinThreshold: 0.55,
+    collectorSpinThreshold: 0.94,
+    refinementDuration: 1.15,
+    victoryTitle: "Cascade champion!",
+    victoryMessage:
+      "You pushed through the advanced warp and refined all 6 ore pieces into Node C.",
+  },
+};
 const SOLID_PROPS = [
   { x: 36, y: 260, width: 164, height: 174 },
   { x: NODE_A.x - 96, y: 250, width: 192, height: 194 },
@@ -74,23 +105,43 @@ const shuttle = {
   snagged: false,
 };
 const wovenRows = [];
+let currentLevel = 1;
 let totalWovenRows = 0;
 let collectedOreCount = 0;
 
-function isLevelOneComplete() {
+function getLevelSettings() {
+  return LEVEL_SETTINGS[currentLevel];
+}
+
+function isCurrentLevelComplete() {
   return (
-    totalWovenRows >= REQUIRED_WARP_PASSES &&
+    totalWovenRows >= getLevelSettings().requiredWarpPasses &&
     collectedOreCount === mixedOreSprite.fragments.length
   );
 }
 
+function updateLevelPresentation() {
+  const settings = getLevelSettings();
+  levelLabel.textContent = settings.label;
+  levelGoal.textContent = settings.goal;
+  levelHint.textContent = settings.hint;
+  victoryEyebrow.textContent = `LEVEL ${currentLevel} CLEARED`;
+  victoryTitle.textContent = settings.victoryTitle;
+  victoryMessage.textContent = settings.victoryMessage;
+  replayButton.textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
+}
+
 function updateLevelCompletion() {
-  if (!isLevelOneComplete()) {
+  if (!isCurrentLevelComplete()) {
     return false;
   }
 
   levelHint.textContent =
-    "Level 1 complete! Warp cleared and all 6 ore pieces reached Node C.";
+    `Level ${currentLevel} complete! Warp cleared and all 6 ore pieces reached Node C.`;
+  victoryEyebrow.textContent = `LEVEL ${currentLevel} CLEARED`;
+  victoryTitle.textContent = getLevelSettings().victoryTitle;
+  victoryMessage.textContent = getLevelSettings().victoryMessage;
+  replayButton.textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
   if (victoryScreen.hidden) {
     victoryScreen.hidden = false;
     replayButton.focus();
@@ -247,10 +298,10 @@ function resetOreBatch() {
   oreStatus.textContent = `Separated ore: 0/${mixedOreSprite.fragments.length}`;
   oreProgress.value = 0;
   collectionStatus.textContent = `Node C received: 0/${mixedOreSprite.fragments.length}`;
-  levelHint.textContent = "Fresh beginner batch ready. Spin the rig with Space.";
+  levelHint.textContent = `Fresh Level ${currentLevel} batch ready. Spin the rig with Space.`;
 }
 
-function restartLevelOne() {
+function restartCurrentLevel() {
   totalWovenRows = 0;
   wovenRows.length = 0;
   weaveStatus.textContent = "Woven rows: 0";
@@ -270,10 +321,16 @@ function restartLevelOne() {
   keys.clear();
   resetOreBatch();
   status.textContent = "Rig idle · press Space to spin all three nodes";
-  levelHint.textContent =
-    "No timer or penalties. The warp snags the shuttle; keep holding L/J to push through.";
+  updateLevelPresentation();
   victoryScreen.hidden = true;
   canvas.focus();
+}
+
+function handleVictoryAction() {
+  if (currentLevel === 1) {
+    currentLevel = 2;
+  }
+  restartCurrentLevel();
 }
 
 const keys = new Set();
