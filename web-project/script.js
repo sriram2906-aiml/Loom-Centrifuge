@@ -605,7 +605,7 @@ function updateOrePhysics(delta) {
     if (fragment.transferring) {
       if (fragment.transferStage === "refining") {
         fragment.refinementTime += delta;
-        if (fragment.refinementTime >= REFINEMENT_DURATION) {
+        if (fragment.refinementTime >= getLevelSettings().refinementDuration) {
           fragment.transferStage = "to-collector";
           fragment.transferStartX = NODE_B.x + COLLECTOR_ENTRY_RADIUS;
           fragment.transferStartY = NODE_B.y - 6;
@@ -632,7 +632,7 @@ function updateOrePhysics(delta) {
     if (
       !fragment.ejecting &&
       fragment.separated &&
-      spinProgress >= COLLECTOR_SPIN_THRESHOLD
+      spinProgress >= getLevelSettings().collectorSpinThreshold
     ) {
       const worldX = Math.cos(centrifuge.angle) * fragment.x -
         Math.sin(centrifuge.angle) * fragment.y;
@@ -792,7 +792,7 @@ function updateOreSeparation(delta, spinProgress) {
       return;
     }
 
-    if (spinProgress < SEPARATION_SPIN_THRESHOLD) {
+    if (spinProgress < getLevelSettings().separationSpinThreshold) {
       fragment.separationTime = 0;
       fragment.separated = false;
       return;
@@ -838,12 +838,13 @@ function recordWeftRow(edge) {
   if (updateLevelCompletion()) {
     return;
   }
-  if (totalWovenRows === REQUIRED_WARP_PASSES) {
+  const requiredWarpPasses = getLevelSettings().requiredWarpPasses;
+  if (totalWovenRows === requiredWarpPasses) {
     levelHint.textContent = "Warp cleared! Press Space to start the three-node cascade.";
   } else {
-    const remainingPasses = REQUIRED_WARP_PASSES - totalWovenRows;
+    const remainingPasses = requiredWarpPasses - totalWovenRows;
     levelHint.textContent =
-      `Warp loosened (${totalWovenRows}/${REQUIRED_WARP_PASSES}). Push through ${remainingPasses} more crossing${remainingPasses === 1 ? "" : "s"}.`;
+      `Warp loosened (${totalWovenRows}/${requiredWarpPasses}). Push through ${remainingPasses} more crossing${remainingPasses === 1 ? "" : "s"}.`;
   }
 }
 
@@ -1167,7 +1168,7 @@ function drawLoom(x, y) {
   });
 
   const shuttleActive = keys.has("j") || keys.has("l");
-  if (totalWovenRows < REQUIRED_WARP_PASSES) {
+  if (totalWovenRows < getLevelSettings().requiredWarpPasses) {
     const warpTension = shuttle.snagged ? 14 : shuttleActive ? 9 : 3;
     const knotY = y + 101;
     const knotX = x + WARP_KNOT_X + Math.sin(animationTime * 2) * 2;
@@ -1406,14 +1407,16 @@ function update(time) {
   const shuttleDirection = Number(keys.has("l")) - Number(keys.has("j"));
   if (shuttleDirection !== 0) {
     const wasSnagged = shuttle.snagged;
-    const tangleActive = totalWovenRows < REQUIRED_WARP_PASSES;
+    const requiredWarpPasses = getLevelSettings().requiredWarpPasses;
+    const tangleActive = totalWovenRows < requiredWarpPasses;
     const knotX = WARP_KNOT_X + Math.sin(animationTime * 2) * 2;
     const proposedX = shuttle.x + shuttleDirection * shuttle.speed * delta;
     const nearKnot =
       tangleActive && Math.abs(proposedX - knotX) <= WARP_KNOT_RADIUS;
-    const remainingPasses = REQUIRED_WARP_PASSES - totalWovenRows;
+    const remainingPasses = requiredWarpPasses - totalWovenRows;
     const resistance = nearKnot
-      ? 1 - (remainingPasses / REQUIRED_WARP_PASSES) * WARP_MAX_RESISTANCE
+      ? 1 -
+        (remainingPasses / requiredWarpPasses) * getLevelSettings().maxWarpResistance
       : 1;
     shuttle.x = Math.max(
       SHUTTLE_MIN_X,
@@ -1434,7 +1437,8 @@ function update(time) {
       recordWeftRow("right");
     }
   } else {
-    const tangleActive = totalWovenRows < REQUIRED_WARP_PASSES;
+    const tangleActive =
+      totalWovenRows < getLevelSettings().requiredWarpPasses;
     const knotX = WARP_KNOT_X + Math.sin(animationTime * 2) * 2;
     shuttle.snagged =
       tangleActive && Math.abs(shuttle.x - knotX) <= WARP_KNOT_RADIUS;
@@ -1503,8 +1507,9 @@ window.addEventListener("keydown", (event) => {
     }
 
     if (centrifuge.targetSpeed === 0) {
-      if (totalWovenRows < REQUIRED_WARP_PASSES) {
-        const remainingPasses = REQUIRED_WARP_PASSES - totalWovenRows;
+      const requiredWarpPasses = getLevelSettings().requiredWarpPasses;
+      if (totalWovenRows < requiredWarpPasses) {
+        const remainingPasses = requiredWarpPasses - totalWovenRows;
         levelHint.textContent =
           `Clear the tangled warp with ${remainingPasses} more shuttle crossing${remainingPasses === 1 ? "" : "s"}.`;
         return;
@@ -1520,8 +1525,8 @@ window.addEventListener("keydown", (event) => {
     } else {
       centrifuge.targetSpeed = 0;
       levelHint.textContent =
-        isLevelOneComplete()
-          ? "Level 1 complete! Warp cleared and all 6 ore pieces reached Node C."
+        isCurrentLevelComplete()
+          ? `Level ${currentLevel} complete! Warp cleared and all 6 ore pieces reached Node C.`
           : "Rig paused. Press Space again to resume this batch.";
     }
     status.textContent =
@@ -1549,7 +1554,8 @@ window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(canvas);
 canvas.addEventListener("pointerdown", () => canvas.focus());
-replayButton.addEventListener("click", restartLevelOne);
+replayButton.addEventListener("click", handleVictoryAction);
 
+updateLevelPresentation();
 resizeCanvas();
 window.requestAnimationFrame(update);
