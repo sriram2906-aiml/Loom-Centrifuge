@@ -22,10 +22,42 @@ const ORE_GRAVITY = 36;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
+const SOLID_PROPS = [
+  { x: 36, y: 260, width: 164, height: 174 },
+  { x: 584, y: 250, width: 192, height: 194 },
+  { x: 786, y: 431, width: 110, height: 74 },
+];
 const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
 const shuttle = { x: SHUTTLE_MIN_X, speed: 180, lastEdge: "left" };
 const wovenRows = [];
 let totalWovenRows = 0;
+
+function intersectsAabb(first, second) {
+  return (
+    first.x < second.x + second.width &&
+    first.x + first.width > second.x &&
+    first.y < second.y + second.height &&
+    first.y + first.height > second.y
+  );
+}
+
+function collidesWithProps(x, y) {
+  const playerBounds = { x, y, width: player.size, height: player.size };
+  return SOLID_PROPS.some((prop) => intersectsAabb(playerBounds, prop));
+}
+
+function movePlayer(horizontal, vertical) {
+  const nextX = Math.max(0, Math.min(GAME_WIDTH - player.size, player.x + horizontal));
+  if (!collidesWithProps(nextX, player.y)) {
+    player.x = nextX;
+  }
+
+  const nextY = Math.max(0, Math.min(GAME_HEIGHT - player.size, player.y + vertical));
+  if (!collidesWithProps(player.x, nextY)) {
+    player.y = nextY;
+  }
+}
+
 const mixedOreSprite = {
   fragments: [
     {
@@ -336,6 +368,10 @@ function updateOrePhysics(delta) {
     }
   });
 
+  resolveOreCollisions();
+}
+
+function resolveOreCollisions() {
   const fragments = mixedOreSprite.fragments;
   for (let first = 0; first < fragments.length; first++) {
     for (let second = first + 1; second < fragments.length; second++) {
@@ -343,14 +379,14 @@ function updateOrePhysics(delta) {
       const b = fragments[second];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const distance = Math.hypot(dx, dy) || 0.001;
+      const distance = Math.hypot(dx, dy);
       const minimumDistance = (a.size + b.size) * 0.72;
       if (distance >= minimumDistance) {
         continue;
       }
 
-      const normalX = dx / distance;
-      const normalY = dy / distance;
+      const normalX = distance === 0 ? 1 : dx / distance;
+      const normalY = distance === 0 ? 0 : dy / distance;
       const overlap = (minimumDistance - distance) * 0.5;
       a.x -= normalX * overlap;
       a.y -= normalY * overlap;
@@ -821,13 +857,9 @@ function update(time) {
     Number(keys.has("arrowup") || keys.has("w"));
   const length = Math.hypot(horizontal, vertical) || 1;
 
-  player.x = Math.max(
-    0,
-    Math.min(GAME_WIDTH - player.size, player.x + (horizontal / length) * player.speed * delta)
-  );
-  player.y = Math.max(
-    0,
-    Math.min(GAME_HEIGHT - player.size, player.y + (vertical / length) * player.speed * delta)
+  movePlayer(
+    (horizontal / length) * player.speed * delta,
+    (vertical / length) * player.speed * delta
   );
 
   draw();
