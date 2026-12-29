@@ -1,7 +1,7 @@
 :root {
   font-family: system-ui, sans-serif;
-  color: #e5e7eb;
-  background: #0b1120;
+  color: #f5e8d5;
+  background: #171210;
 }
 
 body {
@@ -16,8 +16,8 @@ body {
 .game {
   width: min(100%, 60rem);
   padding: clamp(1rem, 3vw, 2rem);
-  background: #111827;
-  border: 1px solid #263449;
+  background: #29211d;
+  border: 1px solid #594235;
   border-radius: 1rem;
   box-shadow: 0 1rem 3rem rgb(0 0 0 / 25%);
 }
@@ -32,7 +32,7 @@ body {
 
 .eyebrow {
   margin: 0 0 0.35rem;
-  color: #60a5fa;
+  color: #e9ae69;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -45,7 +45,7 @@ h1 {
 
 .game__status,
 .game__footer {
-  color: #9ca3af;
+  color: #c4ac92;
   font-size: 0.875rem;
 }
 
@@ -58,15 +58,15 @@ canvas {
   width: 100%;
   aspect-ratio: 16 / 9;
   margin: 1.5rem 0 1rem;
-  background: #0b1220;
-  border: 1px solid #263449;
+  background: #493328;
+  border: 1px solid #805b42;
   border-radius: 0.75rem;
   outline: none;
 }
 
 canvas:focus-visible {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgb(96 165 250 / 25%);
+  border-color: #efbd78;
+  box-shadow: 0 0 0 3px rgb(239 189 120 / 25%);
 }
 
 .game__footer {
@@ -78,10 +78,10 @@ kbd {
   min-width: 1.3rem;
   margin: 0 0.1rem;
   padding: 0.15rem 0.3rem;
-  color: #e5e7eb;
+  color: #f5e8d5;
   text-align: center;
-  background: #1f2937;
-  border: 1px solid #374151;
+  background: #45352c;
+  border: 1px solid #70553f;
   border-radius: 0.3rem;
   font: inherit;
   font-size: 0.75rem;

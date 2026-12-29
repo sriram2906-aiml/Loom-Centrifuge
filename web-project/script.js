@@ -38,24 +38,154 @@ function resizeCanvas() {
   );
 }
 
+function drawTapestry(x, y, width, height, palette) {
+  context.fillStyle = "#38251f";
+  context.fillRect(x - 5, y - 5, width + 10, 7);
+  context.fillStyle = "#d4a66f";
+  context.fillRect(x, y, width, 5);
+
+  context.save();
+  context.beginPath();
+  context.rect(x, y + 5, width, height);
+  context.clip();
+  context.fillStyle = palette[0];
+  context.fillRect(x, y + 5, width, height);
+
+  for (let stripe = 0; stripe < width; stripe += 18) {
+    context.fillStyle = palette[Math.floor(stripe / 18) % palette.length];
+    context.globalAlpha = 0.42;
+    context.fillRect(x + stripe, y + 5, 7, height);
+  }
+
+  context.globalAlpha = 1;
+  context.strokeStyle = palette[2];
+  context.lineWidth = 3;
+  for (let row = y + 22; row < y + height - 8; row += 24) {
+    context.beginPath();
+    context.moveTo(x + 8, row);
+    context.lineTo(x + width - 8, row);
+    context.stroke();
+  }
+
+  context.fillStyle = palette[3];
+  context.beginPath();
+  context.moveTo(x + width / 2, y + 22);
+  context.lineTo(x + width * 0.72, y + height * 0.48);
+  context.lineTo(x + width / 2, y + height - 18);
+  context.lineTo(x + width * 0.28, y + height * 0.48);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#f0ca8a";
+  context.lineWidth = 2;
+  context.stroke();
+  context.restore();
+
+  context.strokeStyle = "#e4c08a";
+  context.lineWidth = 2;
+  for (let fringe = 0; fringe <= width; fringe += 10) {
+    context.beginPath();
+    context.moveTo(x + fringe, y + height + 5);
+    context.lineTo(x + fringe - 2, y + height + 13);
+    context.stroke();
+  }
+}
+
+function drawWindow(x, y) {
+  context.fillStyle = "#3b2822";
+  context.fillRect(x - 8, y - 8, 126, 116);
+  const light = context.createLinearGradient(x, y, x + 110, y + 95);
+  light.addColorStop(0, "#ffe4a3");
+  light.addColorStop(1, "#d98951");
+  context.fillStyle = light;
+  context.fillRect(x, y, 110, 100);
+  context.fillStyle = "#9c6245";
+  context.fillRect(x + 52, y, 6, 100);
+  context.fillRect(x, y + 47, 110, 6);
+  context.fillStyle = "rgb(255 235 188 / 22%)";
+  context.beginPath();
+  context.moveTo(x + 4, y + 4);
+  context.lineTo(x + 47, y + 4);
+  context.lineTo(x + 47, y + 44);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#603a2d";
+  context.fillRect(x - 12, y + 100, 134, 8);
+}
+
+function drawBackground() {
+  const wall = context.createLinearGradient(0, 0, 0, 220);
+  wall.addColorStop(0, "#4e3933");
+  wall.addColorStop(1, "#9a7051");
+  context.fillStyle = wall;
+  context.fillRect(0, 0, GAME_WIDTH, 220);
+
+  context.fillStyle = "#372721";
+  context.fillRect(0, 0, GAME_WIDTH, 24);
+  context.fillRect(0, 194, GAME_WIDTH, 20);
+  context.fillStyle = "#674a38";
+  context.fillRect(0, 24, GAME_WIDTH, 9);
+  context.fillRect(0, 190, GAME_WIDTH, 6);
+
+  context.strokeStyle = "rgb(255 220 165 / 10%)";
+  context.lineWidth = 2;
+  for (let x = 30; x < GAME_WIDTH; x += 64) {
+    context.beginPath();
+    context.moveTo(x, 34);
+    context.lineTo(x, 185);
+    context.stroke();
+  }
+
+  drawWindow(48, 62);
+  drawTapestry(250, 48, 156, 132, ["#9b4538", "#d49755", "#2d645e", "#d8aa61"]);
+  drawTapestry(555, 65, 126, 110, ["#315c58", "#bf794c", "#e0b56d", "#8c4140"]);
+
+  context.fillStyle = "#563a2c";
+  context.fillRect(742, 92, 170, 12);
+  context.fillRect(752, 104, 8, 74);
+  context.fillRect(894, 104, 8, 74);
+  const spoolColors = ["#a94e3d", "#d29a4f", "#547c70", "#d8c08a", "#795177"];
+  spoolColors.forEach((color, index) => {
+    context.fillStyle = color;
+    context.beginPath();
+    context.ellipse(760 + index * 29, 82, 9, 15, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgb(255 231 186 / 45%)";
+    context.fillRect(756 + index * 29, 78, 8, 3);
+  });
+
+  const floor = context.createLinearGradient(0, 210, 0, GAME_HEIGHT);
+  floor.addColorStop(0, "#986746");
+  floor.addColorStop(1, "#553c32");
+  context.fillStyle = floor;
+  context.fillRect(0, 210, GAME_WIDTH, GAME_HEIGHT - 210);
+
+  for (let row = 226; row < GAME_HEIGHT; row += 48) {
+    context.fillStyle = row % 96 === 34 ? "rgb(56 36 29 / 18%)" : "rgb(255 218 162 / 10%)";
+    context.fillRect(0, row, GAME_WIDTH, 2);
+    for (let x = (Math.floor(row / 48) % 2) * 92; x < GAME_WIDTH; x += 184) {
+      context.fillRect(x, row - 46, 2, 48);
+    }
+  }
+
+  context.fillStyle = "rgb(67 38 31 / 18%)";
+  context.beginPath();
+  context.ellipse(480, 405, 215, 105, 0, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "rgb(235 194 132 / 48%)";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.ellipse(480, 405, 196, 88, 0, 0, Math.PI * 2);
+  context.stroke();
+  context.strokeStyle = "rgb(235 194 132 / 25%)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.ellipse(480, 405, 178, 70, 0, 0, Math.PI * 2);
+  context.stroke();
+}
+
 function draw() {
   context.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-  context.strokeStyle = "#1e293b";
-  context.lineWidth = 1;
-
-  for (let x = 0.5; x < GAME_WIDTH; x += 40) {
-    context.beginPath();
-    context.moveTo(x, 0);
-    context.lineTo(x, GAME_HEIGHT);
-    context.stroke();
-  }
-
-  for (let y = 0.5; y < GAME_HEIGHT; y += 40) {
-    context.beginPath();
-    context.moveTo(0, y);
-    context.lineTo(GAME_WIDTH, y);
-    context.stroke();
-  }
+  drawBackground();
 
   context.fillStyle = "#60a5fa";
   context.shadowColor = "rgb(96 165 250 / 45%)";
