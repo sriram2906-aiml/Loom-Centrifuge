@@ -7,13 +7,15 @@ const oreProgress = document.querySelector("#ore-progress");
 const collectionStatus = document.querySelector("#collection-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
+const NODE_A = { x: 515, y: 338 };
+const NODE_B = { x: 790, y: 338 };
 
 if (!context) {
   throw new Error("Unable to initialize the game canvas.");
 }
 
 const player = {
-  x: (GAME_WIDTH - 28) / 2,
+  x: 320,
   y: (GAME_HEIGHT - 28) / 2,
   size: 28,
   speed: 240,
@@ -37,8 +39,9 @@ const SHUTTLE_MAX_X = 122;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
 const SOLID_PROPS = [
   { x: 36, y: 260, width: 164, height: 174 },
-  { x: 584, y: 250, width: 192, height: 194 },
-  { x: 786, y: 431, width: 110, height: 74 },
+  { x: NODE_A.x - 96, y: 250, width: 192, height: 194 },
+  { x: NODE_B.x - 96, y: 250, width: 192, height: 194 },
+  { x: 226, y: 431, width: 110, height: 74 },
 ];
 const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
 const shuttle = { x: SHUTTLE_MIN_X, speed: 180, lastEdge: "left" };
@@ -142,7 +145,8 @@ const mixedOreSprite = {
     },
   ],
 };
-mixedOreSprite.fragments.forEach((fragment) => {
+mixedOreSprite.fragments.forEach((fragment, index) => {
+  fragment.slotIndex = index;
   fragment.initialX = fragment.x;
   fragment.initialY = fragment.y;
   fragment.separationTime = 0;
