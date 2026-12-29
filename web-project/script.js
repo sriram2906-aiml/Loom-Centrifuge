@@ -1,47 +1,59 @@
 const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
+const GAME_WIDTH = 960;
+const GAME_HEIGHT = 540;
 
 if (!context) {
   throw new Error("Unable to initialize the game canvas.");
 }
 
-const player = { x: 0, y: 0, size: 28, speed: 240 };
+const player = {
+  x: (GAME_WIDTH - 28) / 2,
+  y: (GAME_HEIGHT - 28) / 2,
+  size: 28,
+  speed: 240,
+};
 const keys = new Set();
-let width = 0;
-let height = 0;
 let previousTime = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
+  const style = window.getComputedStyle(canvas);
   const pixelRatio = window.devicePixelRatio || 1;
+  const contentWidth =
+    bounds.width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+  const contentHeight =
+    bounds.height - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
 
-  width = bounds.width;
-  height = bounds.height;
-  canvas.width = Math.round(width * pixelRatio);
-  canvas.height = Math.round(height * pixelRatio);
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-  player.x = Math.min(Math.max(player.x, 0), width - player.size);
-  player.y = Math.min(Math.max(player.y, 0), height - player.size);
+  canvas.width = Math.round(contentWidth * pixelRatio);
+  canvas.height = Math.round(contentHeight * pixelRatio);
+  context.setTransform(
+    canvas.width / GAME_WIDTH,
+    0,
+    0,
+    canvas.height / GAME_HEIGHT,
+    0,
+    0
+  );
 }
 
 function draw() {
-  context.clearRect(0, 0, width, height);
+  context.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
   context.strokeStyle = "#1e293b";
   context.lineWidth = 1;
 
-  for (let x = 0.5; x < width; x += 40) {
+  for (let x = 0.5; x < GAME_WIDTH; x += 40) {
     context.beginPath();
     context.moveTo(x, 0);
-    context.lineTo(x, height);
+    context.lineTo(x, GAME_HEIGHT);
     context.stroke();
   }
 
-  for (let y = 0.5; y < height; y += 40) {
+  for (let y = 0.5; y < GAME_HEIGHT; y += 40) {
     context.beginPath();
     context.moveTo(0, y);
-    context.lineTo(width, y);
+    context.lineTo(GAME_WIDTH, y);
     context.stroke();
   }
 
@@ -68,11 +80,11 @@ function update(time) {
 
   player.x = Math.max(
     0,
-    Math.min(width - player.size, player.x + (horizontal / length) * player.speed * delta)
+    Math.min(GAME_WIDTH - player.size, player.x + (horizontal / length) * player.speed * delta)
   );
   player.y = Math.max(
     0,
-    Math.min(height - player.size, player.y + (vertical / length) * player.speed * delta)
+    Math.min(GAME_HEIGHT - player.size, player.y + (vertical / length) * player.speed * delta)
   );
 
   draw();
@@ -105,6 +117,7 @@ window.addEventListener("keyup", (event) => {
 
 window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resizeCanvas);
+new ResizeObserver(resizeCanvas).observe(canvas);
 canvas.addEventListener("pointerdown", () => canvas.focus());
 
 resizeCanvas();
