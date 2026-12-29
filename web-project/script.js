@@ -2,6 +2,7 @@ const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
 const weaveStatus = document.querySelector("#weave-status");
+const oreStatus = document.querySelector("#ore-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 
@@ -22,6 +23,9 @@ const ORE_GRAVITY = 36;
 const ORE_WALL_RESTITUTION = 0.44;
 const ORE_CONTACT_RESTITUTION = 0.42;
 const ORE_CONTACT_FRICTION = 0.12;
+const DENSITY_SPLIT = 0.65;
+const SEPARATION_SPIN_THRESHOLD = 0.45;
+const ORE_SORTING_STRENGTH = 7;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
@@ -131,8 +135,13 @@ const mixedOreSprite = {
     },
   ],
 };
+mixedOreSprite.fragments.forEach((fragment) => {
+  fragment.separationTime = 0;
+  fragment.separated = false;
+});
 const keys = new Set();
 let previousTime = 0;
+let lastSeparatedCount = -1;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -347,9 +356,14 @@ function updateOrePhysics(delta) {
     const responseToSpin = 0.3 + fragment.density * 1.2;
     const centrifugalAcceleration =
       centrifuge.speed * centrifuge.speed * radius * 0.012 * responseToSpin;
+    const targetRadius =
+      fragment.density >= DENSITY_SPLIT ? 35 : 10 + fragment.density * 8;
+    const sortingAcceleration =
+      (targetRadius - radius) * ORE_SORTING_STRENGTH * spinProgress;
 
-    fragment.vx += radialX * centrifugalAcceleration * delta;
-    fragment.vy += (radialY * centrifugalAcceleration + gravity) * delta;
+    fragment.vx += radialX * (centrifugalAcceleration + sortingAcceleration) * delta;
+    fragment.vy +=
+      (radialY * (centrifugalAcceleration + sortingAcceleration) + gravity) * delta;
     fragment.vx *= damping;
     fragment.vy *= damping;
     fragment.x += fragment.vx * delta;
@@ -359,6 +373,7 @@ function updateOrePhysics(delta) {
   });
 
   resolveOreCollisions();
+  updateOreSeparation(delta, spinProgress);
 }
 
 function resolveOreWallCollision(fragment) {
@@ -445,6 +460,41 @@ function resolveOreCollisions() {
   fragments.forEach(resolveOreWallCollision);
 }
 
+function updateOreSeparation(delta, spinProgress) {
+  const fragments = mixedOreSprite.fragments;
+  let separatedCount = 0;
+
+  fragments.forEach((fragment) => {
+    if (spinProgress < SEPARATION_SPIN_THRESHOLD) {
+      fragment.separationTime = 0;
+      fragment.separated = false;
+      return;
+    }
+
+    const radius = Math.hypot(fragment.x, fragment.y);
+    const targetRadius =
+      fragment.density >= DENSITY_SPLIT ? 35 : 10 + fragment.density * 8;
+    const normalX = radius > 0 ? fragment.x / radius : 0;
+    const normalY = radius > 0 ? fragment.y / radius : 0;
+    const radialSpeed = fragment.vx * normalX + fragment.vy * normalY;
+    const settledInBand =
+      Math.abs(radius - targetRadius) < 4 && Math.abs(radialSpeed) < 20;
+
+    fragment.separationTime = settledInBand
+      ? fragment.separationTime + delta
+      : Math.max(0, fragment.separationTime - delta * 2);
+    fragment.separated = fragment.separationTime >= 0.5;
+    if (fragment.separated) {
+      separatedCount++;
+    }
+  });
+
+  if (separatedCount !== lastSeparatedCount) {
+    oreStatus.textContent = `Separated ore: ${separatedCount}/${fragments.length}`;
+    lastSeparatedCount = separatedCount;
+  }
+}
+
 function recordWeftRow(edge) {
   if (shuttle.lastEdge === edge) {
     return;
@@ -466,6 +516,8 @@ function drawMixedOreSprite(x, y) {
     context.save();
     context.translate(x + fragment.x, y + fragment.y);
     context.rotate(fragment.angle);
+    context.shadowColor = fragment.color;
+    context.shadowBlur = fragment.separated ? 5 : 0;
     context.fillStyle = fragment.color;
     context.strokeStyle = "#392f29";
     context.lineWidth = 1.5;
