@@ -184,7 +184,7 @@ function resetOreBatch() {
   lastSeparatedCount = 0;
   oreStatus.textContent = `Separated ore: 0/${mixedOreSprite.fragments.length}`;
   oreProgress.value = 0;
-  collectionStatus.textContent = `Collected: 0/${mixedOreSprite.fragments.length}`;
+  collectionStatus.textContent = `Node B received: 0/${mixedOreSprite.fragments.length}`;
 }
 
 const keys = new Set();
@@ -1086,14 +1086,12 @@ function drawBackground() {
   context.ellipse(480, 405, 178, 70, 0, 0, Math.PI * 2);
   context.stroke();
 
-  drawCentrifuge(
-    680,
-    338,
-    centrifuge.angle,
-    Math.min(1, centrifuge.speed / MAX_DRUM_SPEED)
-  );
+  const spinProgress = Math.min(1, centrifuge.speed / MAX_DRUM_SPEED);
+  drawTransferPipe();
+  drawCentrifuge(NODE_A.x, NODE_A.y, centrifuge.angle, spinProgress, 0, true);
+  drawCentrifuge(NODE_B.x, NODE_B.y, centrifuge.angle, spinProgress, 1, false);
   drawLoom(40, 250);
-  drawYarnBasket(790, 421);
+  drawYarnBasket(226, 421);
 }
 
 function draw() {
@@ -1133,12 +1131,12 @@ function update(time) {
   }
 
   if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
-    if (status.textContent.trim() !== "Drum spinning · press Space to stop") {
-      status.textContent = "Drum spinning · press Space to stop";
+    if (status.textContent.trim() !== "Rig spinning · press Space to stop") {
+      status.textContent = "Rig spinning · press Space to stop";
     }
   } else if (centrifuge.targetSpeed === 0 && centrifuge.speed === 0) {
-    if (status.textContent.trim() !== "Drum idle · press Space to spin") {
-      status.textContent = "Drum idle · press Space to spin";
+    if (status.textContent.trim() !== "Rig idle · press Space to spin both nodes") {
+      status.textContent = "Rig idle · press Space to spin both nodes";
     }
   }
 
@@ -1193,7 +1191,7 @@ window.addEventListener("keydown", (event) => {
       centrifuge.targetSpeed = 0;
     }
     status.textContent =
-      centrifuge.targetSpeed === 0 ? "Drum slowing down" : "Drum accelerating";
+      centrifuge.targetSpeed === 0 ? "Rig slowing down" : "Rig accelerating";
   } else if (movementKeys.has(key)) {
     event.preventDefault();
     keys.add(key);

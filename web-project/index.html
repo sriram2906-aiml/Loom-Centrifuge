@@ -11,25 +11,25 @@
     <main class="game">
       <header class="game__header">
         <div>
-          <p class="eyebrow">A WEAVER'S HIDEAWAY</p>
+          <p class="eyebrow">LINKED TWO-STAGE CENTRIFUGE</p>
           <h1>Tapestry Loft</h1>
         </div>
         <p class="game__status" id="game-status" aria-live="polite">
-          Drum idle · press Space to spin
+          Rig idle · press Space to spin both nodes
         </p>
       </header>
       <canvas
         id="game-canvas"
         width="960"
         height="540"
-        aria-label="Tapestry loft game area. Move with the arrow keys or WASD; press Space to spin or stop the centrifuge."
+        aria-label="Tapestry loft with linked sorting and collector centrifuge nodes. Move with the arrow keys or WASD; press Space to spin both nodes."
         tabindex="0"
       >
         Your browser does not support the HTML canvas.
       </canvas>
       <footer class="game__footer">
         <span>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</span>
-        <span>Press <kbd>Space</kbd> to spin the drum</span>
+        <span>Press <kbd>Space</kbd> to spin both nodes</span>
         <span>Hold <kbd>J</kbd>/<kbd>L</kbd> to shuttle across the loom</span>
         <span id="weave-status" aria-live="polite">Woven rows: 0</span>
         <div class="ore-progress">
@@ -41,7 +41,7 @@
           ></progress>
           <span id="ore-status" aria-live="polite">Separated ore: 0/6</span>
         </div>
-        <span id="collection-status" aria-live="polite">Collected: 0/6</span>
+        <span id="collection-status" aria-live="polite">Node B received: 0/6</span>
       </footer>
     </main>
   </body>
