@@ -14,9 +14,12 @@
           <p class="eyebrow" id="level-label">LEVEL 1 · BEGINNER</p>
           <h1>Tapestry Loft</h1>
         </div>
-        <p class="game__status" id="game-status" aria-live="polite">
-          Rig idle · press Space to spin all three nodes
-        </p>
+        <div class="game__actions">
+          <p class="game__status" id="game-status" aria-live="polite">
+            Rig idle · press Space to spin all three nodes
+          </p>
+          <button class="hub-open" id="open-hub" type="button">Game Hub</button>
+        </div>
       </header>
       <section class="level-brief" aria-labelledby="level-title">
         <div>
@@ -44,6 +47,50 @@
         <button id="spin-clockwise" type="button">Rotate clockwise</button>
       </div>
       <section
+        class="game-hub"
+        id="game-hub"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hub-heading"
+        aria-describedby="hub-description"
+      >
+        <div class="game-hub__panel">
+          <div class="game-hub__header">
+            <p class="level-victory__eyebrow">TAPESTRY LOFT · OPERATIONS HUB</p>
+            <h2 id="hub-heading">Choose your next run</h2>
+            <p id="hub-description">
+              Guide the shuttle, balance the ore, and route each batch through the three-node cascade.
+            </p>
+          </div>
+          <div class="game-hub__levels">
+            <article class="hub-level">
+              <p class="hub-level__tag">LEVEL 1 · BEGINNER</p>
+              <h3>Untangle & sort</h3>
+              <p>Clear 3 warp crossings, then deliver 6 ore pieces to Node C.</p>
+              <p class="hub-level__status" id="hub-level-one-status">Available</p>
+              <button class="hub-level__button" id="hub-level-one" type="button">
+                Start Level 1
+              </button>
+            </article>
+            <article class="hub-level hub-level--advanced">
+              <p class="hub-level__tag">LEVEL 2 · ADVANCED</p>
+              <h3>Master density</h3>
+              <p>Push through 5 snags, sort 3 dense and 3 light ores, and deliver all 6.</p>
+              <p class="hub-level__status" id="hub-level-two-status">Locked · clear Level 1 first</p>
+              <button class="hub-level__button" id="hub-level-two" type="button" disabled>
+                Level 2 Locked
+              </button>
+            </article>
+          </div>
+          <div class="game-hub__footer">
+            <span>Move: WASD/arrows · Dash: Shift · Spin: Space · Direction: Q/E</span>
+            <button class="hub-continue" id="hub-continue" type="button">
+              Continue Level 1
+            </button>
+          </div>
+        </div>
+      </section>
+      <section
         class="level-victory"
         id="level-victory"
         role="dialog"
@@ -60,6 +107,13 @@
           </p>
           <button class="level-victory__button" id="replay-level" type="button">
             Start Level 2
+          </button>
+          <button
+            class="level-victory__button level-victory__button--secondary"
+            id="victory-hub"
+            type="button"
+          >
+            Back to Game Hub
           </button>
         </div>
       </section>
