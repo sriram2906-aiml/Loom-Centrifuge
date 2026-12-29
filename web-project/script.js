@@ -300,7 +300,7 @@ function getPlayerDirection() {
 function startPlayerDash() {
   const direction = getPlayerDirection();
   if (!direction.active || player.dashCooldown > 0 || player.dashTime > 0) {
-    return false;
+    return;
   }
 
   player.dashDirectionX = direction.x;
@@ -308,7 +308,6 @@ function startPlayerDash() {
   player.dashTime = PLAYER_DASH_DURATION;
   player.dashCooldown = PLAYER_DASH_COOLDOWN;
   dashStatus.textContent = "Dash recharging";
-  return true;
 }
 
 function resizeCanvas() {
