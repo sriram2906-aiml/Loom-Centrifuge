@@ -170,6 +170,54 @@ function drawOreCollectorRing(x, y, radius) {
   context.restore();
 }
 
+function drawAngledBumperWell(x, y) {
+  const rail = context.createLinearGradient(x - 90, y - 64, x + 90, y + 60);
+  rail.addColorStop(0, "#d4c6a5");
+  rail.addColorStop(0.45, "#64716a");
+  rail.addColorStop(1, "#293a3a");
+
+  context.save();
+  for (const side of [-1, 1]) {
+    context.fillStyle = rail;
+    context.beginPath();
+    context.moveTo(x + side * 88, y - 68);
+    context.lineTo(x + side * 77, y - 64);
+    context.lineTo(x + side * 63, y + 44);
+    context.lineTo(x + side * 78, y + 57);
+    context.lineTo(x + side * 91, y + 30);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "#392f29";
+    context.lineWidth = 2;
+    context.stroke();
+
+    context.strokeStyle = "#edc783";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(x + side * 82, y - 52);
+    context.lineTo(x + side * 69, y + 38);
+    context.stroke();
+  }
+
+  context.lineCap = "round";
+  context.strokeStyle = "#283636";
+  context.lineWidth = 14;
+  context.beginPath();
+  context.arc(x, y, 87, Math.PI * 0.2, Math.PI * 0.8);
+  context.stroke();
+  context.strokeStyle = "#c18a51";
+  context.lineWidth = 7;
+  context.beginPath();
+  context.arc(x, y, 87, Math.PI * 0.2, Math.PI * 0.8);
+  context.stroke();
+  context.strokeStyle = "#f0d39a";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(x, y, 82, Math.PI * 0.22, Math.PI * 0.78);
+  context.stroke();
+  context.restore();
+}
+
 function drawCentrifuge(x, y) {
   context.save();
   context.fillStyle = "rgb(43 29 24 / 34%)";
@@ -202,6 +250,7 @@ function drawCentrifuge(x, y) {
   context.stroke();
 
   const drumY = y - 6;
+  drawAngledBumperWell(x, drumY);
   drawOreCollectorRing(x, drumY, 78);
   const drum = context.createRadialGradient(x - 14, drumY - 18, 8, x, drumY, 71);
   drum.addColorStop(0, "#71817b");
