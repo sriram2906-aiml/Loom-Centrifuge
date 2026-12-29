@@ -478,12 +478,12 @@ function updateOreSeparation(delta, spinProgress) {
     const normalY = radius > 0 ? fragment.y / radius : 0;
     const radialSpeed = fragment.vx * normalX + fragment.vy * normalY;
     const settledInBand =
-      Math.abs(radius - targetRadius) < 4 && Math.abs(radialSpeed) < 20;
+      Math.abs(radius - targetRadius) < 6 && Math.abs(radialSpeed) < 32;
 
     fragment.separationTime = settledInBand
       ? fragment.separationTime + delta
       : Math.max(0, fragment.separationTime - delta * 2);
-    fragment.separated = fragment.separationTime >= 0.5;
+    fragment.separated = fragment.separationTime >= 0.4;
     if (fragment.separated) {
       separatedCount++;
     }
