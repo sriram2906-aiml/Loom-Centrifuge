@@ -235,7 +235,7 @@ function restartLevelOne() {
   centrifuge.targetSpeed = 0;
   keys.clear();
   resetOreBatch();
-  status.textContent = "Rig idle · press Space to spin both nodes";
+  status.textContent = "Rig idle · press Space to spin all three nodes";
   levelHint.textContent =
     "No timer or penalties. Hold L/J to cross the loom 3 times, then press Space to run the rig.";
   victoryScreen.hidden = true;
@@ -719,7 +719,7 @@ function recordWeftRow(edge) {
     return;
   }
   if (totalWovenRows === REQUIRED_WARP_PASSES) {
-    levelHint.textContent = "Warp cleared! Press Space to start the two-node centrifuge.";
+    levelHint.textContent = "Warp cleared! Press Space to start the three-node cascade.";
   }
 }
 
@@ -1295,8 +1295,8 @@ function update(time) {
       status.textContent = "Rig spinning · press Space to stop";
     }
   } else if (centrifuge.targetSpeed === 0 && centrifuge.speed === 0) {
-    if (status.textContent.trim() !== "Rig idle · press Space to spin both nodes") {
-      status.textContent = "Rig idle · press Space to spin both nodes";
+    if (status.textContent.trim() !== "Rig idle · press Space to spin all three nodes") {
+      status.textContent = "Rig idle · press Space to spin all three nodes";
     }
   }
 
