@@ -21,6 +21,10 @@
           <button class="hub-open" id="open-hub" type="button">Game Hub</button>
         </div>
       </header>
+      <div class="run-stats" role="group" aria-label="Current run">
+        <p>Current level <strong id="current-level-stat">Level 1</strong></p>
+        <p>Score <strong id="current-score" aria-live="polite">0</strong></p>
+      </div>
       <section class="level-brief" aria-labelledby="level-title">
         <div>
           <p class="level-brief__tag" id="level-title">OBJECTIVE</p>
@@ -56,11 +60,15 @@
       >
         <div class="game-hub__panel">
           <div class="game-hub__header">
-            <p class="level-victory__eyebrow">TAPESTRY LOFT · OPERATIONS HUB</p>
-            <h2 id="hub-heading">Choose your next run</h2>
+            <p class="level-victory__eyebrow">MAIN MENU · LEVEL SELECT</p>
+            <h2 id="hub-heading">Tapestry Loft</h2>
             <p id="hub-description">
-              Guide the shuttle, balance the ore, and route each batch through the three-node cascade.
+              Choose a level to start or continue your run. Guide the shuttle, balance the ore, and route each batch through the three-node cascade.
             </p>
+          </div>
+          <div class="hub-run-stats" role="group" aria-label="Current run">
+            <p>Current level <strong id="hub-current-level">Level 1</strong></p>
+            <p>Score <strong id="hub-current-score">0</strong></p>
           </div>
           <div class="game-hub__levels">
             <article class="hub-level">
@@ -83,7 +91,7 @@
             </article>
           </div>
           <div class="game-hub__footer">
-            <span>Move: WASD/arrows · Dash: Shift · Spin: Space · Direction: Q/E</span>
+            <span>Score points for warp crossings, sorted ore, and completing a level.</span>
             <button class="hub-continue" id="hub-continue" type="button">
               Continue Level 1
             </button>

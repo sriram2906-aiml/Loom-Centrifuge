@@ -96,6 +96,37 @@ h1 {
   margin: 0;
 }
 
+.run-stats,
+.hub-run-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.run-stats {
+  margin-top: 0.9rem;
+}
+
+.run-stats p,
+.hub-run-stats p {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  color: #c4ac92;
+  font-size: 0.8rem;
+  background: #352a23;
+  border: 1px solid #6a4e37;
+  border-radius: 0.45rem;
+}
+
+.run-stats strong,
+.hub-run-stats strong {
+  color: #efbd78;
+  font-size: 0.9rem;
+}
+
 .level-brief {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(12rem, 0.8fr);
@@ -309,6 +340,11 @@ canvas:focus-visible {
   gap: 0.85rem;
 }
 
+.hub-run-stats {
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
 .hub-level {
   padding: 1rem;
   background: rgb(53 42 35 / 88%);
@@ -429,6 +465,10 @@ kbd {
 
   .game-hub__levels {
     grid-template-columns: 1fr;
+  }
+
+  .game-hub__footer {
+    font-size: 0.74rem;
   }
 
   .level-victory__button--secondary {

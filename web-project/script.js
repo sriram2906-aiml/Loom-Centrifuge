@@ -2,6 +2,8 @@ const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
 const levelLabel = document.querySelector("#level-label");
+const currentLevelStat = document.querySelector("#current-level-stat");
+const currentScoreDisplay = document.querySelector("#current-score");
 const levelGoal = document.querySelector("#level-goal");
 const levelHint = document.querySelector("#level-hint");
 const weaveStatus = document.querySelector("#weave-status");
@@ -27,6 +29,8 @@ const startLevelTwoButton = document.querySelector("#hub-level-two");
 const continueHubButton = document.querySelector("#hub-continue");
 const levelOneHubStatus = document.querySelector("#hub-level-one-status");
 const levelTwoHubStatus = document.querySelector("#hub-level-two-status");
+const hubCurrentLevel = document.querySelector("#hub-current-level");
+const hubCurrentScore = document.querySelector("#hub-current-score");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 const PLAYER_START_X = 212;
@@ -54,6 +58,9 @@ const PLAYER_DASH_SPEED = 960;
 const PLAYER_DASH_DURATION = 0.14;
 const PLAYER_DASH_COOLDOWN = 1;
 const PLAYER_MOVE_STEP = 8;
+const SCORE_PER_WARP_PASS = 50;
+const SCORE_PER_SEPARATED_ORE = 100;
+const LEVEL_COMPLETION_BONUS = 500;
 const MAX_DRUM_SPEED = Math.PI * 3;
 const DRUM_ACCELERATION = 7.5;
 const ORE_WALL_RADIUS = 42;
@@ -127,6 +134,8 @@ let currentLevel = 1;
 let highestLevelUnlocked = 1;
 let totalWovenRows = 0;
 let collectedOreCount = 0;
+let currentScore = 0;
+let completionBonusAwarded = false;
 
 function getLevelSettings() {
   return LEVEL_SETTINGS[currentLevel];
@@ -168,6 +177,7 @@ function isCurrentLevelComplete() {
 function updateLevelPresentation() {
   const settings = getLevelSettings();
   levelLabel.textContent = settings.label;
+  currentLevelStat.textContent = `Level ${currentLevel}`;
   levelGoal.textContent = settings.goal;
   levelHint.textContent = settings.hint;
   densityStatus.hidden = !settings.advancedSeparation;
@@ -177,6 +187,17 @@ function updateLevelPresentation() {
   victoryMessage.textContent = settings.victoryMessage;
   replayButton.textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
   updateGameHubPresentation();
+}
+
+function updateScorePresentation() {
+  const formattedScore = currentScore.toLocaleString();
+  currentScoreDisplay.textContent = formattedScore;
+  hubCurrentScore.textContent = formattedScore;
+}
+
+function addScore(points) {
+  currentScore += points;
+  updateScorePresentation();
 }
 
 function updateGameHubPresentation() {
@@ -189,6 +210,7 @@ function updateGameHubPresentation() {
     : "Locked · clear Level 1 first";
   startLevelTwoButton.disabled = !levelTwoUnlocked;
   startLevelTwoButton.textContent = levelTwoUnlocked ? "Start Level 2" : "Level 2 Locked";
+  hubCurrentLevel.textContent = `Level ${currentLevel}`;
   continueHubButton.textContent = `Continue Level ${currentLevel}`;
 }
 
@@ -201,13 +223,18 @@ function updateLevelCompletion() {
     highestLevelUnlocked = Math.max(highestLevelUnlocked, 2);
     updateGameHubPresentation();
   }
+  if (!completionBonusAwarded) {
+    completionBonusAwarded = true;
+    addScore(LEVEL_COMPLETION_BONUS);
+  }
   levelHint.textContent =
     currentLevel === 2
       ? "Level 2 complete! Dense and light ore sorted correctly; all 6 pieces reached Node C."
       : "Level 1 complete! Warp cleared and all 6 ore pieces reached Node C.";
   victoryEyebrow.textContent = `LEVEL ${currentLevel} CLEARED`;
   victoryTitle.textContent = getLevelSettings().victoryTitle;
-  victoryMessage.textContent = getLevelSettings().victoryMessage;
+  victoryMessage.textContent =
+    `${getLevelSettings().victoryMessage} Final score: ${currentScore.toLocaleString()}.`;
   replayButton.textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
   if (victoryScreen.hidden) {
     victoryScreen.hidden = false;
@@ -331,6 +358,7 @@ mixedOreSprite.fragments.forEach((fragment, index) => {
   fragment.initialY = fragment.y;
   fragment.separationTime = 0;
   fragment.separated = false;
+  fragment.scoreAwarded = false;
   fragment.ejecting = false;
   fragment.transferring = false;
   fragment.collected = false;
@@ -352,6 +380,7 @@ function resetOreBatch() {
     fragment.vy = 0;
     fragment.separationTime = 0;
     fragment.separated = false;
+    fragment.scoreAwarded = false;
     fragment.ejecting = false;
     fragment.transferring = false;
     fragment.collected = false;
@@ -374,6 +403,9 @@ function resetOreBatch() {
 }
 
 function restartCurrentLevel() {
+  currentScore = 0;
+  completionBonusAwarded = false;
+  updateScorePresentation();
   totalWovenRows = 0;
   wovenRows.length = 0;
   weaveStatus.textContent = "Woven rows: 0";
@@ -989,6 +1021,10 @@ function updateOreSeparation(delta, spinProgress) {
     fragment.separated = fragment.separationTime >= 0.4;
     if (fragment.separated) {
       separatedCount++;
+      if (!fragment.scoreAwarded) {
+        fragment.scoreAwarded = true;
+        addScore(SCORE_PER_SEPARATED_ORE);
+      }
     }
   });
 
@@ -1012,6 +1048,7 @@ function recordWeftRow(edge) {
   shuttle.lastEdge = edge;
   wovenRows.push(WEFT_COLORS[totalWovenRows % WEFT_COLORS.length]);
   totalWovenRows++;
+  addScore(SCORE_PER_WARP_PASS);
   if (wovenRows.length > 8) {
     wovenRows.shift();
   }
