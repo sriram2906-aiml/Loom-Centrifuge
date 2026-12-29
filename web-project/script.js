@@ -10,8 +10,9 @@ const victoryScreen = document.querySelector("#level-victory");
 const replayButton = document.querySelector("#replay-level");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
-const NODE_A = { x: 515, y: 338 };
-const NODE_B = { x: 790, y: 338 };
+const NODE_A = { x: 350, y: 338 };
+const NODE_B = { x: 585, y: 338 };
+const NODE_C = { x: 820, y: 338 };
 
 if (!context) {
   throw new Error("Unable to initialize the game canvas.");
@@ -37,14 +38,18 @@ const COLLECTOR_RING_RADIUS = 78;
 const COLLECTOR_ENTRY_RADIUS = 68;
 const COLLECTOR_SPIN_THRESHOLD = 0.82;
 const ORE_EJECTION_SPEED = 180;
+const TRANSFER_DURATION = 1.1;
+const REFINEMENT_DURATION = 0.7;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
 const REQUIRED_WARP_PASSES = 3;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
+const NODE_LABELS = ["NODE A · SORT", "NODE B · REFINE", "NODE C · COLLECT"];
 const SOLID_PROPS = [
   { x: 36, y: 260, width: 164, height: 174 },
   { x: NODE_A.x - 96, y: 250, width: 192, height: 194 },
   { x: NODE_B.x - 96, y: 250, width: 192, height: 194 },
+  { x: NODE_C.x - 96, y: 250, width: 192, height: 194 },
   { x: 226, y: 431, width: 110, height: 74 },
 ];
 const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
@@ -66,7 +71,7 @@ function updateLevelCompletion() {
   }
 
   levelHint.textContent =
-    "Level 1 complete! Warp cleared and all 6 ore pieces reached Node B.";
+    "Level 1 complete! Warp cleared and all 6 ore pieces reached Node C.";
   if (victoryScreen.hidden) {
     victoryScreen.hidden = false;
     replayButton.focus();
@@ -185,6 +190,8 @@ mixedOreSprite.fragments.forEach((fragment, index) => {
   fragment.transferStartX = 0;
   fragment.transferStartY = 0;
   fragment.transferProgress = 0;
+  fragment.transferStage = "";
+  fragment.refinementTime = 0;
 });
 
 function resetOreBatch() {
@@ -204,12 +211,14 @@ function resetOreBatch() {
     fragment.transferStartX = 0;
     fragment.transferStartY = 0;
     fragment.transferProgress = 0;
+    fragment.transferStage = "";
+    fragment.refinementTime = 0;
   });
   collectedOreCount = 0;
   lastSeparatedCount = 0;
   oreStatus.textContent = `Separated ore: 0/${mixedOreSprite.fragments.length}`;
   oreProgress.value = 0;
-  collectionStatus.textContent = `Node B received: 0/${mixedOreSprite.fragments.length}`;
+  collectionStatus.textContent = `Node C received: 0/${mixedOreSprite.fragments.length}`;
   levelHint.textContent = "Fresh beginner batch ready. Spin the rig with Space.";
 }
 
@@ -449,7 +458,7 @@ function collectOreFragment(fragment) {
     (fragment.slotIndex / mixedOreSprite.fragments.length) * Math.PI * 2;
   collectedOreCount++;
   collectionStatus.textContent =
-    `Node B received: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
+    `Node C received: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
   updateLevelCompletion();
 }
 
@@ -459,6 +468,8 @@ function beginOreTransfer(fragment) {
   fragment.transferStartX = fragment.ejectWorldX;
   fragment.transferStartY = fragment.ejectWorldY;
   fragment.transferProgress = 0;
+  fragment.transferStage = "to-refiner";
+  fragment.refinementTime = 0;
 }
 
 function updateOrePhysics(delta) {
@@ -472,9 +483,28 @@ function updateOrePhysics(delta) {
     }
 
     if (fragment.transferring) {
-      fragment.transferProgress = Math.min(1, fragment.transferProgress + delta / 1.1);
+      if (fragment.transferStage === "refining") {
+        fragment.refinementTime += delta;
+        if (fragment.refinementTime >= REFINEMENT_DURATION) {
+          fragment.transferStage = "to-collector";
+          fragment.transferStartX = NODE_B.x + COLLECTOR_ENTRY_RADIUS;
+          fragment.transferStartY = NODE_B.y - 6;
+          fragment.transferProgress = 0;
+        }
+        return;
+      }
+
+      fragment.transferProgress = Math.min(
+        1,
+        fragment.transferProgress + delta / TRANSFER_DURATION
+      );
       if (fragment.transferProgress === 1) {
-        collectOreFragment(fragment);
+        if (fragment.transferStage === "to-refiner") {
+          fragment.transferStage = "refining";
+          fragment.refinementTime = 0;
+        } else {
+          collectOreFragment(fragment);
+        }
       }
       return;
     }
@@ -737,16 +767,14 @@ function drawCollectorContents(x, y, rotation, nodeIndex) {
   mixedOreSprite.fragments.forEach((fragment) => {
     if (nodeIndex === 0 && fragment.ejecting) {
       drawOreFragment(fragment, fragment.ejectWorldX, fragment.ejectWorldY);
-    } else if (nodeIndex === 0 && fragment.transferring) {
-      const progress = fragment.transferProgress;
-      const endX = NODE_B.x - COLLECTOR_ENTRY_RADIUS;
-      const endY = NODE_B.y - 6;
-      drawOreFragment(
-        fragment,
-        fragment.transferStartX + (endX - fragment.transferStartX) * progress,
-        fragment.transferStartY + (endY - fragment.transferStartY) * progress
-      );
-    } else if (nodeIndex === 1 && fragment.collected) {
+    } else if (
+      nodeIndex === 1 &&
+      fragment.transferring &&
+      fragment.transferStage === "refining"
+    ) {
+      const angle = animationTime * 2.5 + fragment.slotIndex;
+      drawOreFragment(x + Math.cos(angle) * 24, y + Math.sin(angle) * 24);
+    } else if (nodeIndex === 2 && fragment.collected) {
       drawOreFragment(
         fragment,
         x + Math.cos(fragment.collectorAngle) * COLLECTOR_RING_RADIUS,
@@ -756,10 +784,10 @@ function drawCollectorContents(x, y, rotation, nodeIndex) {
   });
 }
 
-function drawTransferPipe() {
-  const startX = NODE_A.x + 92;
-  const endX = NODE_B.x - 92;
-  const pipeY = NODE_A.y - 6;
+function drawTransferPipe(startNode, endNode) {
+  const startX = startNode.x + 92;
+  const endX = endNode.x - 92;
+  const pipeY = startNode.y - 6;
 
   context.save();
   context.lineCap = "round";
@@ -786,6 +814,29 @@ function drawTransferPipe() {
     context.fill();
   }
   context.restore();
+}
+
+function drawTransferContents() {
+  mixedOreSprite.fragments.forEach((fragment) => {
+    if (
+      !fragment.transferring ||
+      (fragment.transferStage !== "to-refiner" &&
+        fragment.transferStage !== "to-collector")
+    ) {
+      return;
+    }
+
+    const destination =
+      fragment.transferStage === "to-refiner" ? NODE_B : NODE_C;
+    const endX = destination.x - COLLECTOR_ENTRY_RADIUS;
+    const endY = destination.y - 6;
+    const progress = fragment.transferProgress;
+    drawOreFragment(
+      fragment,
+      fragment.transferStartX + (endX - fragment.transferStartX) * progress,
+      fragment.transferStartY + (endY - fragment.transferStartY) * progress
+    );
+  });
 }
 
 function drawCentrifuge(x, y, rotation, spinProgress, nodeIndex, showOre) {
@@ -824,7 +875,7 @@ function drawCentrifuge(x, y, rotation, spinProgress, nodeIndex, showOre) {
   context.font = "700 9px system-ui, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillText(nodeIndex === 0 ? "NODE A · SORT" : "NODE B · COLLECT", x, y - 97);
+  context.fillText(NODE_LABELS[nodeIndex], x, y - 97);
 
   const drumY = y - 6;
   drawAngledBumperWell(x, drumY);
@@ -845,6 +896,13 @@ function drawCentrifuge(x, y, rotation, spinProgress, nodeIndex, showOre) {
   context.beginPath();
   context.arc(x, drumY, 57, 0, Math.PI * 2);
   context.stroke();
+  if (nodeIndex === 1 && spinProgress > 0.05) {
+    context.strokeStyle = `rgba(217, 170, 93, ${0.25 + spinProgress * 0.65})`;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(x, drumY, 73, 0, Math.PI * 2);
+    context.stroke();
+  }
 
   context.save();
   context.beginPath();
@@ -1185,9 +1243,12 @@ function drawBackground() {
   context.stroke();
 
   const spinProgress = Math.min(1, centrifuge.speed / MAX_DRUM_SPEED);
-  drawTransferPipe();
+  drawTransferPipe(NODE_A, NODE_B);
+  drawTransferPipe(NODE_B, NODE_C);
   drawCentrifuge(NODE_A.x, NODE_A.y, centrifuge.angle, spinProgress, 0, true);
   drawCentrifuge(NODE_B.x, NODE_B.y, centrifuge.angle, spinProgress, 1, false);
+  drawCentrifuge(NODE_C.x, NODE_C.y, centrifuge.angle, spinProgress, 2, false);
+  drawTransferContents();
   drawLoom(40, 250);
   drawYarnBasket(226, 421);
 }
@@ -1292,13 +1353,15 @@ window.addEventListener("keydown", (event) => {
       if (collectedOreCount === mixedOreSprite.fragments.length) {
         resetOreBatch();
       }
+
       centrifuge.targetSpeed = MAX_DRUM_SPEED;
-      levelHint.textContent = "Rig running. Watch separation, then follow the transfer into Node B.";
+      levelHint.textContent =
+        "Rig running. Follow the ore through sorting, refining, and collection.";
     } else {
       centrifuge.targetSpeed = 0;
       levelHint.textContent =
         isLevelOneComplete()
-          ? "Level 1 complete! Warp cleared and all 6 ore pieces reached Node B."
+          ? "Level 1 complete! Warp cleared and all 6 ore pieces reached Node C."
           : "Rig paused. Press Space again to resume this batch.";
     }
     status.textContent =
