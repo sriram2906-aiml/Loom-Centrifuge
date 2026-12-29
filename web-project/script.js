@@ -16,15 +16,17 @@ const player = {
 };
 const MAX_DRUM_SPEED = Math.PI * 3;
 const DRUM_ACCELERATION = 7.5;
+const ORE_WALL_RADIUS = 42;
+const ORE_GRAVITY = 36;
 const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
 const mixedOreSprite = {
   fragments: [
-    { angle: -2.55, density: 0.86, size: 7, color: "#c8704d", highlight: "#f0b37b" },
-    { angle: -1.55, density: 0.34, size: 6, color: "#7fa89b", highlight: "#c1dfc2" },
-    { angle: -0.62, density: 0.96, size: 7, color: "#d7a752", highlight: "#f4d28a" },
-    { angle: 0.28, density: 0.61, size: 6, color: "#698b83", highlight: "#b7d1b4" },
-    { angle: 1.22, density: 0.24, size: 6, color: "#a6a18b", highlight: "#e5d6ad" },
-    { angle: 2.2, density: 0.76, size: 7, color: "#ae6044", highlight: "#e9a874" },
+    { angle: -2.55, x: -7, y: -3, vx: 0, vy: 0, density: 0.86, size: 7, color: "#c8704d", highlight: "#f0b37b" },
+    { angle: -1.55, x: 0, y: -8, vx: 0, vy: 0, density: 0.34, size: 6, color: "#7fa89b", highlight: "#c1dfc2" },
+    { angle: -0.62, x: 7, y: -3, vx: 0, vy: 0, density: 0.96, size: 7, color: "#d7a752", highlight: "#f4d28a" },
+    { angle: 0.28, x: -6, y: 5, vx: 0, vy: 0, density: 0.61, size: 6, color: "#698b83", highlight: "#b7d1b4" },
+    { angle: 1.22, x: 2, y: 5, vx: 0, vy: 0, density: 0.24, size: 6, color: "#a6a18b", highlight: "#e5d6ad" },
+    { angle: 2.2, x: 8, y: 5, vx: 0, vy: 0, density: 0.76, size: 7, color: "#ae6044", highlight: "#e9a874" },
   ],
 };
 const keys = new Set();
@@ -231,15 +233,81 @@ function drawAngledBumperWell(x, y) {
   context.restore();
 }
 
-function drawMixedOreSprite(x, y, separation) {
+function updateOrePhysics(delta) {
+  const spinProgress = Math.min(1, centrifuge.speed / MAX_DRUM_SPEED);
+  const gravity = ORE_GRAVITY * (1 - spinProgress * 0.8);
+  const damping = Math.exp(-2.5 * delta);
+
   mixedOreSprite.fragments.forEach((fragment) => {
-    const radius = 4 + fragment.density * (9 + separation * 25);
-    const oreX = x + Math.cos(fragment.angle) * radius;
-    const oreY = y + Math.sin(fragment.angle) * radius;
+    const radius = Math.hypot(fragment.x, fragment.y) || 0.001;
+    const radialX = fragment.x / radius;
+    const radialY = fragment.y / radius;
+    const responseToSpin = 0.3 + fragment.density * 1.2;
+    const centrifugalAcceleration =
+      centrifuge.speed * centrifuge.speed * radius * 0.012 * responseToSpin;
+
+    fragment.vx += radialX * centrifugalAcceleration * delta;
+    fragment.vy += (radialY * centrifugalAcceleration + gravity) * delta;
+    fragment.vx *= damping;
+    fragment.vy *= damping;
+    fragment.x += fragment.vx * delta;
+    fragment.y += fragment.vy * delta;
+
+    const nextRadius = Math.hypot(fragment.x, fragment.y);
+    const wallLimit = ORE_WALL_RADIUS - fragment.size * 0.45;
+    if (nextRadius > wallLimit) {
+      const normalX = fragment.x / nextRadius;
+      const normalY = fragment.y / nextRadius;
+      fragment.x = normalX * wallLimit;
+      fragment.y = normalY * wallLimit;
+
+      const outwardSpeed = fragment.vx * normalX + fragment.vy * normalY;
+      if (outwardSpeed > 0) {
+        fragment.vx -= normalX * outwardSpeed * 1.35;
+        fragment.vy -= normalY * outwardSpeed * 1.35;
+      }
+    }
+  });
+
+  const fragments = mixedOreSprite.fragments;
+  for (let first = 0; first < fragments.length; first++) {
+    for (let second = first + 1; second < fragments.length; second++) {
+      const a = fragments[first];
+      const b = fragments[second];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const distance = Math.hypot(dx, dy) || 0.001;
+      const minimumDistance = (a.size + b.size) * 0.72;
+      if (distance >= minimumDistance) {
+        continue;
+      }
+
+      const normalX = dx / distance;
+      const normalY = dy / distance;
+      const overlap = (minimumDistance - distance) * 0.5;
+      a.x -= normalX * overlap;
+      a.y -= normalY * overlap;
+      b.x += normalX * overlap;
+      b.y += normalY * overlap;
+
+      const relativeSpeed = (b.vx - a.vx) * normalX + (b.vy - a.vy) * normalY;
+      if (relativeSpeed < 0) {
+        const impulse = relativeSpeed * 0.58;
+        a.vx += normalX * impulse;
+        a.vy += normalY * impulse;
+        b.vx -= normalX * impulse;
+        b.vy -= normalY * impulse;
+      }
+    }
+  }
+}
+
+function drawMixedOreSprite(x, y) {
+  mixedOreSprite.fragments.forEach((fragment) => {
     const size = fragment.size;
 
     context.save();
-    context.translate(oreX, oreY);
+    context.translate(x + fragment.x, y + fragment.y);
     context.rotate(fragment.angle);
     context.fillStyle = fragment.color;
     context.strokeStyle = "#392f29";
@@ -343,7 +411,7 @@ function drawCentrifuge(x, y, rotation, spinProgress) {
     context.lineTo(x + 48, drumY + thread);
     context.stroke();
   }
-  drawMixedOreSprite(x, drumY, spinProgress);
+  drawMixedOreSprite(x, drumY);
   context.restore();
 
   context.fillStyle = "#d9d2bc";
@@ -620,6 +688,7 @@ function update(time) {
   const speedChange = Math.min(Math.abs(speedDifference), DRUM_ACCELERATION * delta);
   centrifuge.speed += Math.sign(speedDifference) * speedChange;
   centrifuge.angle = (centrifuge.angle + centrifuge.speed * delta) % (Math.PI * 2);
+  updateOrePhysics(delta);
 
   if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
     if (status.textContent.trim() !== "Drum spinning · press Space to stop") {
