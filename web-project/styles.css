@@ -128,6 +128,12 @@ canvas:focus-visible {
   border-color: #d9aa5d;
 }
 
+.mouse-controls button[aria-pressed="true"] {
+  color: #29211d;
+  background: #efbd78;
+  border-color: #f5d69f;
+}
+
 .mouse-controls button:focus-visible {
   outline: 3px solid #efbd78;
   outline-offset: 2px;
