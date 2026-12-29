@@ -8,8 +8,11 @@ const oreProgress = document.querySelector("#ore-progress");
 const collectionStatus = document.querySelector("#collection-status");
 const victoryScreen = document.querySelector("#level-victory");
 const replayButton = document.querySelector("#replay-level");
+const dashStatus = document.querySelector("#dash-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
+const PLAYER_START_X = 212;
+const PLAYER_START_Y = 220;
 const NODE_A = { x: 350, y: 338 };
 const NODE_B = { x: 585, y: 338 };
 const NODE_C = { x: 820, y: 338 };
@@ -19,11 +22,19 @@ if (!context) {
 }
 
 const player = {
-  x: 320,
-  y: (GAME_HEIGHT - 28) / 2,
+  x: PLAYER_START_X,
+  y: PLAYER_START_Y,
   size: 28,
   speed: 240,
+  dashTime: 0,
+  dashCooldown: 0,
+  dashDirectionX: 0,
+  dashDirectionY: 0,
 };
+const PLAYER_DASH_SPEED = 960;
+const PLAYER_DASH_DURATION = 0.14;
+const PLAYER_DASH_COOLDOWN = 1;
+const PLAYER_MOVE_STEP = 8;
 const MAX_DRUM_SPEED = Math.PI * 3;
 const DRUM_ACCELERATION = 7.5;
 const ORE_WALL_RADIUS = 42;
@@ -102,14 +113,23 @@ function collidesWithProps(x, y) {
 }
 
 function movePlayer(horizontal, vertical) {
-  const nextX = Math.max(0, Math.min(GAME_WIDTH - player.size, player.x + horizontal));
-  if (!collidesWithProps(nextX, player.y)) {
-    player.x = nextX;
-  }
+  const steps = Math.max(
+    1,
+    Math.ceil(Math.max(Math.abs(horizontal), Math.abs(vertical)) / PLAYER_MOVE_STEP)
+  );
+  const stepX = horizontal / steps;
+  const stepY = vertical / steps;
 
-  const nextY = Math.max(0, Math.min(GAME_HEIGHT - player.size, player.y + vertical));
-  if (!collidesWithProps(player.x, nextY)) {
-    player.y = nextY;
+  for (let step = 0; step < steps; step++) {
+    const nextX = Math.max(0, Math.min(GAME_WIDTH - player.size, player.x + stepX));
+    if (!collidesWithProps(nextX, player.y)) {
+      player.x = nextX;
+    }
+
+    const nextY = Math.max(0, Math.min(GAME_HEIGHT - player.size, player.y + stepY));
+    if (!collidesWithProps(player.x, nextY)) {
+      player.y = nextY;
+    }
   }
 }
 
@@ -237,8 +257,13 @@ function restartLevelOne() {
   shuttle.x = SHUTTLE_MIN_X;
   shuttle.lastEdge = "left";
   shuttle.snagged = false;
-  player.x = 320;
-  player.y = (GAME_HEIGHT - player.size) / 2;
+  player.x = PLAYER_START_X;
+  player.y = PLAYER_START_Y;
+  player.dashTime = 0;
+  player.dashCooldown = 0;
+  player.dashDirectionX = 0;
+  player.dashDirectionY = 0;
+  dashStatus.textContent = "Dash ready";
   centrifuge.angle = 0;
   centrifuge.speed = 0;
   centrifuge.targetSpeed = 0;
@@ -255,6 +280,36 @@ const keys = new Set();
 let previousTime = 0;
 let animationTime = 0;
 let lastSeparatedCount = -1;
+
+function getPlayerDirection() {
+  const horizontal =
+    Number(keys.has("arrowright") || keys.has("d")) -
+    Number(keys.has("arrowleft") || keys.has("a"));
+  const vertical =
+    Number(keys.has("arrowdown") || keys.has("s")) -
+    Number(keys.has("arrowup") || keys.has("w"));
+  const length = Math.hypot(horizontal, vertical) || 1;
+
+  return {
+    x: horizontal / length,
+    y: vertical / length,
+    active: horizontal !== 0 || vertical !== 0,
+  };
+}
+
+function startPlayerDash() {
+  const direction = getPlayerDirection();
+  if (!direction.active || player.dashCooldown > 0 || player.dashTime > 0) {
+    return false;
+  }
+
+  player.dashDirectionX = direction.x;
+  player.dashDirectionY = direction.y;
+  player.dashTime = PLAYER_DASH_DURATION;
+  player.dashCooldown = PLAYER_DASH_COOLDOWN;
+  dashStatus.textContent = "Dash recharging";
+  return true;
+}
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -1339,18 +1394,28 @@ function update(time) {
     }
   }
 
-  const horizontal =
-    Number(keys.has("arrowright") || keys.has("d")) -
-    Number(keys.has("arrowleft") || keys.has("a"));
-  const vertical =
-    Number(keys.has("arrowdown") || keys.has("s")) -
-    Number(keys.has("arrowup") || keys.has("w"));
-  const length = Math.hypot(horizontal, vertical) || 1;
+  player.dashCooldown = Math.max(0, player.dashCooldown - delta);
+  if (player.dashCooldown === 0 && dashStatus.textContent !== "Dash ready") {
+    dashStatus.textContent = "Dash ready";
+  }
 
-  movePlayer(
-    (horizontal / length) * player.speed * delta,
-    (vertical / length) * player.speed * delta
-  );
+  const direction = getPlayerDirection();
+  const dashDelta = Math.min(delta, player.dashTime);
+  if (dashDelta > 0) {
+    movePlayer(
+      player.dashDirectionX * PLAYER_DASH_SPEED * dashDelta,
+      player.dashDirectionY * PLAYER_DASH_SPEED * dashDelta
+    );
+    player.dashTime -= dashDelta;
+  }
+
+  const normalDelta = delta - dashDelta;
+  if (normalDelta > 0) {
+    movePlayer(
+      direction.x * player.speed * normalDelta,
+      direction.y * player.speed * normalDelta
+    );
+  }
 
   draw();
   window.requestAnimationFrame(update);
@@ -1405,9 +1470,18 @@ window.addEventListener("keydown", (event) => {
     }
     status.textContent =
       centrifuge.targetSpeed === 0 ? "Rig slowing down" : "Rig accelerating";
+  } else if (key === "shift") {
+    event.preventDefault();
+    keys.add("shift");
+    if (!event.repeat) {
+      startPlayerDash();
+    }
   } else if (movementKeys.has(key)) {
     event.preventDefault();
     keys.add(key);
+    if (keys.has("shift")) {
+      startPlayerDash();
+    }
   }
 });
 
