@@ -37,6 +37,7 @@ const COLLECTOR_SPIN_THRESHOLD = 0.82;
 const ORE_EJECTION_SPEED = 180;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
+const REQUIRED_WARP_PASSES = 3;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
 const SOLID_PROPS = [
   { x: 36, y: 260, width: 164, height: 174 },
@@ -643,6 +644,9 @@ function recordWeftRow(edge) {
     wovenRows.shift();
   }
   weaveStatus.textContent = `Woven rows: ${totalWovenRows}`;
+  if (totalWovenRows === REQUIRED_WARP_PASSES) {
+    levelHint.textContent = "Warp cleared! Press Space to start the two-node centrifuge.";
+  }
 }
 
 function drawOreFragment(fragment, x, y) {
@@ -937,46 +941,48 @@ function drawLoom(x, y) {
   });
 
   const shuttleActive = keys.has("j") || keys.has("l");
-  const warpTension = shuttleActive ? 9 : 3;
-  const knotY = y + 101;
-  context.lineCap = "round";
-  context.lineWidth = 1.6;
-  context.shadowBlur = shuttleActive ? 6 : 2;
-  context.shadowColor = "#f2c878";
-  for (let thread = 0; thread < 5; thread++) {
-    const baseX = x + 70 + thread * 7;
-    const crossingDirection = thread % 2 === 0 ? -1 : 1;
-    context.strokeStyle = thread % 2 === 0 ? "#f1d08a" : "#d88955";
-    context.beginPath();
-    for (let step = 0; step <= 16; step++) {
-      const progress = step / 16;
-      const threadY = y + 68 + progress * 66;
-      const knotStrength = Math.max(0, 1 - Math.abs(threadY - knotY) / 17);
-      const crossing = crossingDirection * 11 * knotStrength;
-      const sway =
-        Math.sin(animationTime * 2.8 + thread * 1.2 + progress * 8) *
-        warpTension *
-        knotStrength;
-      const threadX = baseX + crossing + sway;
-      if (step === 0) {
-        context.moveTo(threadX, threadY);
-      } else {
-        context.lineTo(threadX, threadY);
+  if (totalWovenRows < REQUIRED_WARP_PASSES) {
+    const warpTension = shuttleActive ? 9 : 3;
+    const knotY = y + 101;
+    context.lineCap = "round";
+    context.lineWidth = 1.6;
+    context.shadowBlur = shuttleActive ? 6 : 2;
+    context.shadowColor = "#f2c878";
+    for (let thread = 0; thread < 5; thread++) {
+      const baseX = x + 70 + thread * 7;
+      const crossingDirection = thread % 2 === 0 ? -1 : 1;
+      context.strokeStyle = thread % 2 === 0 ? "#f1d08a" : "#d88955";
+      context.beginPath();
+      for (let step = 0; step <= 16; step++) {
+        const progress = step / 16;
+        const threadY = y + 68 + progress * 66;
+        const knotStrength = Math.max(0, 1 - Math.abs(threadY - knotY) / 17);
+        const crossing = crossingDirection * 11 * knotStrength;
+        const sway =
+          Math.sin(animationTime * 2.8 + thread * 1.2 + progress * 8) *
+          warpTension *
+          knotStrength;
+        const threadX = baseX + crossing + sway;
+        if (step === 0) {
+          context.moveTo(threadX, threadY);
+        } else {
+          context.lineTo(threadX, threadY);
+        }
       }
+      context.stroke();
     }
-    context.stroke();
+    context.shadowBlur = 0;
+    context.fillStyle = "#f5d28b";
+    context.beginPath();
+    context.arc(
+      x + 84 + Math.sin(animationTime * 2) * 2,
+      knotY,
+      shuttleActive ? 3 : 2,
+      0,
+      Math.PI * 2
+    );
+    context.fill();
   }
-  context.shadowBlur = 0;
-  context.fillStyle = "#f5d28b";
-  context.beginPath();
-  context.arc(
-    x + 84 + Math.sin(animationTime * 2) * 2,
-    knotY,
-    shuttleActive ? 3 : 2,
-    0,
-    Math.PI * 2
-  );
-  context.fill();
   context.restore();
 
   context.fillStyle = "#bc8551";
@@ -1232,6 +1238,13 @@ window.addEventListener("keydown", (event) => {
     }
 
     if (centrifuge.targetSpeed === 0) {
+      if (totalWovenRows < REQUIRED_WARP_PASSES) {
+        const remainingPasses = REQUIRED_WARP_PASSES - totalWovenRows;
+        levelHint.textContent =
+          `Clear the tangled warp with ${remainingPasses} more shuttle crossing${remainingPasses === 1 ? "" : "s"}.`;
+        return;
+      }
+
       if (collectedOreCount === mixedOreSprite.fragments.length) {
         resetOreBatch();
       }
