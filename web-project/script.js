@@ -158,8 +158,6 @@ function updateLevelPresentation() {
   levelHint.textContent = settings.hint;
   densityStatus.hidden = !settings.advancedSeparation;
   densityStatus.textContent = formatDensityStatus(getOreSeparationCounts());
-  densityStatus.hidden = !settings.advancedSeparation;
-  densityStatus.textContent = formatDensityStatus(getOreSeparationCounts());
   victoryEyebrow.textContent = `LEVEL ${currentLevel} CLEARED`;
   victoryTitle.textContent = settings.victoryTitle;
   victoryMessage.textContent = settings.victoryMessage;
