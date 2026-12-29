@@ -3,6 +3,7 @@ const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
 const weaveStatus = document.querySelector("#weave-status");
 const oreStatus = document.querySelector("#ore-status");
+const collectionStatus = document.querySelector("#collection-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 
@@ -26,6 +27,10 @@ const ORE_CONTACT_FRICTION = 0.12;
 const DENSITY_SPLIT = 0.65;
 const SEPARATION_SPIN_THRESHOLD = 0.45;
 const ORE_SORTING_STRENGTH = 7;
+const COLLECTOR_RING_RADIUS = 78;
+const COLLECTOR_ENTRY_RADIUS = 68;
+const COLLECTOR_SPIN_THRESHOLD = 0.9;
+const ORE_EJECTION_SPEED = 180;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
@@ -38,6 +43,7 @@ const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
 const shuttle = { x: SHUTTLE_MIN_X, speed: 180, lastEdge: "left" };
 const wovenRows = [];
 let totalWovenRows = 0;
+let collectedOreCount = 0;
 
 function intersectsAabb(first, second) {
   return (
@@ -136,9 +142,33 @@ const mixedOreSprite = {
   ],
 };
 mixedOreSprite.fragments.forEach((fragment) => {
+  fragment.initialX = fragment.x;
+  fragment.initialY = fragment.y;
   fragment.separationTime = 0;
   fragment.separated = false;
+  fragment.ejecting = false;
+  fragment.collected = false;
+  fragment.collectorAngle = 0;
 });
+
+function resetOreBatch() {
+  mixedOreSprite.fragments.forEach((fragment) => {
+    fragment.x = fragment.initialX;
+    fragment.y = fragment.initialY;
+    fragment.vx = 0;
+    fragment.vy = 0;
+    fragment.separationTime = 0;
+    fragment.separated = false;
+    fragment.ejecting = false;
+    fragment.collected = false;
+    fragment.collectorAngle = 0;
+  });
+  collectedOreCount = 0;
+  lastSeparatedCount = 0;
+  oreStatus.textContent = `Separated ore: 0/${mixedOreSprite.fragments.length}`;
+  collectionStatus.textContent = `Collected: 0/${mixedOreSprite.fragments.length}`;
+}
+
 const keys = new Set();
 let previousTime = 0;
 let lastSeparatedCount = -1;
@@ -344,12 +374,49 @@ function drawAngledBumperWell(x, y) {
   context.restore();
 }
 
+function collectOreFragment(fragment) {
+  fragment.ejecting = false;
+  fragment.collected = true;
+  fragment.vx = 0;
+  fragment.vy = 0;
+  fragment.collectorAngle =
+    (Math.atan2(fragment.y, fragment.x) + centrifuge.angle + Math.PI * 2) %
+    (Math.PI * 2);
+  collectedOreCount++;
+  collectionStatus.textContent =
+    `Collected: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
+}
+
 function updateOrePhysics(delta) {
   const spinProgress = Math.min(1, centrifuge.speed / MAX_DRUM_SPEED);
   const gravity = ORE_GRAVITY * (1 - spinProgress * 0.8);
   const damping = Math.exp(-2.5 * delta);
 
   mixedOreSprite.fragments.forEach((fragment) => {
+    if (fragment.collected) {
+      return;
+    }
+
+    if (
+      !fragment.ejecting &&
+      fragment.separated &&
+      spinProgress >= COLLECTOR_SPIN_THRESHOLD
+    ) {
+      const radius = Math.hypot(fragment.x, fragment.y) || 1;
+      fragment.ejecting = true;
+      fragment.vx = (fragment.x / radius) * ORE_EJECTION_SPEED;
+      fragment.vy = (fragment.y / radius) * ORE_EJECTION_SPEED;
+    }
+
+    if (fragment.ejecting) {
+      fragment.x += fragment.vx * delta;
+      fragment.y += fragment.vy * delta;
+      if (Math.hypot(fragment.x, fragment.y) >= COLLECTOR_ENTRY_RADIUS) {
+        collectOreFragment(fragment);
+      }
+      return;
+    }
+
     const radius = Math.hypot(fragment.x, fragment.y) || 0.001;
     const radialX = fragment.x / radius;
     const radialY = fragment.y / radius;
@@ -409,6 +476,9 @@ function resolveOreCollisions() {
       for (let second = first + 1; second < fragments.length; second++) {
         const a = fragments[first];
         const b = fragments[second];
+        if (a.ejecting || a.collected || b.ejecting || b.collected) {
+          continue;
+        }
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const distance = Math.hypot(dx, dy);
@@ -457,7 +527,11 @@ function resolveOreCollisions() {
     }
   }
 
-  fragments.forEach(resolveOreWallCollision);
+  fragments.forEach((fragment) => {
+    if (!fragment.ejecting && !fragment.collected) {
+      resolveOreWallCollision(fragment);
+    }
+  });
 }
 
 function updateOreSeparation(delta, spinProgress) {
@@ -465,6 +539,13 @@ function updateOreSeparation(delta, spinProgress) {
   let separatedCount = 0;
 
   fragments.forEach((fragment) => {
+    if (fragment.ejecting || fragment.collected) {
+      if (fragment.separated) {
+        separatedCount++;
+      }
+      return;
+    }
+
     if (spinProgress < SEPARATION_SPIN_THRESHOLD) {
       fragment.separationTime = 0;
       fragment.separated = false;
@@ -509,37 +590,62 @@ function recordWeftRow(edge) {
   weaveStatus.textContent = `Woven rows: ${totalWovenRows}`;
 }
 
+function drawOreFragment(fragment, x, y) {
+  const size = fragment.size;
+
+  context.save();
+  context.translate(x, y);
+  context.rotate(fragment.angle);
+  context.shadowColor = fragment.color;
+  context.shadowBlur = fragment.separated ? 5 : 0;
+  context.fillStyle = fragment.color;
+  context.strokeStyle = "#392f29";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(-size * 0.8, -size * 0.2);
+  context.lineTo(-size * 0.35, -size);
+  context.lineTo(size * 0.55, -size * 0.65);
+  context.lineTo(size, size * 0.1);
+  context.lineTo(size * 0.25, size * 0.85);
+  context.lineTo(-size * 0.65, size * 0.55);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = fragment.highlight;
+  context.beginPath();
+  context.moveTo(-size * 0.35, -size);
+  context.lineTo(size * 0.55, -size * 0.65);
+  context.lineTo(size * 0.1, -size * 0.05);
+  context.closePath();
+  context.fill();
+  context.restore();
+}
+
 function drawMixedOreSprite(x, y) {
   mixedOreSprite.fragments.forEach((fragment) => {
-    const size = fragment.size;
+    if (!fragment.ejecting && !fragment.collected) {
+      drawOreFragment(fragment, x + fragment.x, y + fragment.y);
+    }
+  });
+}
 
-    context.save();
-    context.translate(x + fragment.x, y + fragment.y);
-    context.rotate(fragment.angle);
-    context.shadowColor = fragment.color;
-    context.shadowBlur = fragment.separated ? 5 : 0;
-    context.fillStyle = fragment.color;
-    context.strokeStyle = "#392f29";
-    context.lineWidth = 1.5;
-    context.beginPath();
-    context.moveTo(-size * 0.8, -size * 0.2);
-    context.lineTo(-size * 0.35, -size);
-    context.lineTo(size * 0.55, -size * 0.65);
-    context.lineTo(size, size * 0.1);
-    context.lineTo(size * 0.25, size * 0.85);
-    context.lineTo(-size * 0.65, size * 0.55);
-    context.closePath();
-    context.fill();
-    context.stroke();
-
-    context.fillStyle = fragment.highlight;
-    context.beginPath();
-    context.moveTo(-size * 0.35, -size);
-    context.lineTo(size * 0.55, -size * 0.65);
-    context.lineTo(size * 0.1, -size * 0.05);
-    context.closePath();
-    context.fill();
-    context.restore();
+function drawCollectorContents(x, y, rotation) {
+  mixedOreSprite.fragments.forEach((fragment) => {
+    if (fragment.ejecting) {
+      context.save();
+      context.translate(x, y);
+      context.rotate(rotation);
+      context.translate(-x, -y);
+      drawOreFragment(fragment, x + fragment.x, y + fragment.y);
+      context.restore();
+    } else if (fragment.collected) {
+      drawOreFragment(
+        fragment,
+        x + Math.cos(fragment.collectorAngle) * COLLECTOR_RING_RADIUS,
+        y + Math.sin(fragment.collectorAngle) * COLLECTOR_RING_RADIUS
+      );
+    }
   });
 }
 
