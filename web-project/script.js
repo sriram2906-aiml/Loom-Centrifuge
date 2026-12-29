@@ -1,6 +1,7 @@
 const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
+const weaveStatus = document.querySelector("#weave-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 
@@ -18,7 +19,13 @@ const MAX_DRUM_SPEED = Math.PI * 3;
 const DRUM_ACCELERATION = 7.5;
 const ORE_WALL_RADIUS = 42;
 const ORE_GRAVITY = 36;
+const SHUTTLE_MIN_X = 38;
+const SHUTTLE_MAX_X = 122;
+const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
 const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
+const shuttle = { x: SHUTTLE_MIN_X, speed: 180, lastEdge: "left" };
+const wovenRows = [];
+let totalWovenRows = 0;
 const mixedOreSprite = {
   fragments: [
     {
@@ -362,6 +369,20 @@ function updateOrePhysics(delta) {
   }
 }
 
+function recordWeftRow(edge) {
+  if (shuttle.lastEdge === edge) {
+    return;
+  }
+
+  shuttle.lastEdge = edge;
+  wovenRows.push(WEFT_COLORS[totalWovenRows % WEFT_COLORS.length]);
+  totalWovenRows++;
+  if (wovenRows.length > 8) {
+    wovenRows.shift();
+  }
+  weaveStatus.textContent = `Woven rows: ${totalWovenRows}`;
+}
+
 function drawMixedOreSprite(x, y) {
   mixedOreSprite.fragments.forEach((fragment) => {
     const size = fragment.size;
@@ -570,6 +591,15 @@ function drawLoom(x, y) {
     context.lineTo(x + 130, row);
     context.stroke();
   }
+  wovenRows.forEach((color, index) => {
+    const row = y + 127 - index * 7;
+    context.strokeStyle = color;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(x + 30, row);
+    context.lineTo(x + 130, row);
+    context.stroke();
+  });
   context.restore();
 
   context.fillStyle = "#bc8551";
@@ -580,14 +610,24 @@ function drawLoom(x, y) {
     context.fillRect(x + 30 + fringe * 8, y + 143, 2, 8);
   }
 
-  context.fillStyle = "#d1a069";
+  context.save();
+  context.translate(x + shuttle.x, y + 101);
+  context.fillStyle = "#573827";
   context.beginPath();
-  context.moveTo(x + 41, y + 49);
-  context.lineTo(x + 89, y + 49);
-  context.lineTo(x + 80, y + 55);
-  context.lineTo(x + 50, y + 55);
+  context.moveTo(-12, 0);
+  context.lineTo(-7, -5);
+  context.lineTo(8, -5);
+  context.lineTo(13, 0);
+  context.lineTo(8, 5);
+  context.lineTo(-7, 5);
   context.closePath();
   context.fill();
+  context.strokeStyle = "#e3c28e";
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.fillStyle = "#d1a069";
+  context.fillRect(-3, -1, 7, 2);
+  context.restore();
   context.restore();
 }
 
@@ -750,6 +790,19 @@ function update(time) {
   centrifuge.angle = (centrifuge.angle + centrifuge.speed * delta) % (Math.PI * 2);
   updateOrePhysics(delta);
 
+  const shuttleDirection = Number(keys.has("l")) - Number(keys.has("j"));
+  if (shuttleDirection !== 0) {
+    shuttle.x = Math.max(
+      SHUTTLE_MIN_X,
+      Math.min(SHUTTLE_MAX_X, shuttle.x + shuttleDirection * shuttle.speed * delta)
+    );
+    if (shuttle.x === SHUTTLE_MIN_X) {
+      recordWeftRow("left");
+    } else if (shuttle.x === SHUTTLE_MAX_X) {
+      recordWeftRow("right");
+    }
+  }
+
   if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
     if (status.textContent.trim() !== "Drum spinning · press Space to stop") {
       status.textContent = "Drum spinning · press Space to stop";
@@ -790,6 +843,8 @@ const movementKeys = new Set([
   "a",
   "s",
   "d",
+  "j",
+  "l",
 ]);
 
 window.addEventListener("keydown", (event) => {
