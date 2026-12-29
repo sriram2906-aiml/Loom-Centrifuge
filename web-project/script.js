@@ -11,6 +11,7 @@ const densityStatus = document.querySelector("#density-status");
 const collectionStatus = document.querySelector("#collection-status");
 const victoryScreen = document.querySelector("#level-victory");
 const replayButton = document.querySelector("#replay-level");
+const victoryHubButton = document.querySelector("#victory-hub");
 const victoryEyebrow = document.querySelector("#victory-eyebrow");
 const victoryTitle = document.querySelector("#victory-title");
 const victoryMessage = document.querySelector("#victory-message");
@@ -19,6 +20,13 @@ const rotationStatus = document.querySelector("#rotation-status");
 const spinToggleButton = document.querySelector("#spin-toggle");
 const counterclockwiseButton = document.querySelector("#spin-counterclockwise");
 const clockwiseButton = document.querySelector("#spin-clockwise");
+const gameHub = document.querySelector("#game-hub");
+const openHubButton = document.querySelector("#open-hub");
+const startLevelOneButton = document.querySelector("#hub-level-one");
+const startLevelTwoButton = document.querySelector("#hub-level-two");
+const continueHubButton = document.querySelector("#hub-continue");
+const levelOneHubStatus = document.querySelector("#hub-level-one-status");
+const levelTwoHubStatus = document.querySelector("#hub-level-two-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 const PLAYER_START_X = 212;
@@ -116,6 +124,7 @@ const shuttle = {
 };
 const wovenRows = [];
 let currentLevel = 1;
+let highestLevelUnlocked = 1;
 let totalWovenRows = 0;
 let collectedOreCount = 0;
 
@@ -167,6 +176,20 @@ function updateLevelPresentation() {
   victoryTitle.textContent = settings.victoryTitle;
   victoryMessage.textContent = settings.victoryMessage;
   replayButton.textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
+  updateGameHubPresentation();
+}
+
+function updateGameHubPresentation() {
+  const levelTwoUnlocked = highestLevelUnlocked >= 2;
+  levelOneHubStatus.textContent = levelTwoUnlocked
+    ? "Cleared · available to replay"
+    : "Available · beginner training";
+  levelTwoHubStatus.textContent = levelTwoUnlocked
+    ? "Unlocked · advanced density separation"
+    : "Locked · clear Level 1 first";
+  startLevelTwoButton.disabled = !levelTwoUnlocked;
+  startLevelTwoButton.textContent = levelTwoUnlocked ? "Start Level 2" : "Level 2 Locked";
+  continueHubButton.textContent = `Continue Level ${currentLevel}`;
 }
 
 function updateLevelCompletion() {
@@ -174,6 +197,10 @@ function updateLevelCompletion() {
     return false;
   }
 
+  if (currentLevel === 1) {
+    highestLevelUnlocked = Math.max(highestLevelUnlocked, 2);
+    updateGameHubPresentation();
+  }
   levelHint.textContent =
     currentLevel === 2
       ? "Level 2 complete! Dense and light ore sorted correctly; all 6 pieces reached Node C."
@@ -375,9 +402,40 @@ function restartCurrentLevel() {
   canvas.focus();
 }
 
+function startLevel(level) {
+  if (level > highestLevelUnlocked) {
+    return;
+  }
+
+  currentLevel = level;
+  gameHub.hidden = true;
+  restartCurrentLevel();
+}
+
+function openGameHub() {
+  keys.clear();
+  mouseTarget.active = false;
+  victoryScreen.hidden = true;
+  gameHub.hidden = false;
+  updateGameHubPresentation();
+  continueHubButton.focus();
+}
+
+function resumeFromGameHub() {
+  gameHub.hidden = true;
+  if (isCurrentLevelComplete()) {
+    victoryScreen.hidden = false;
+    replayButton.focus();
+  } else {
+    canvas.focus();
+  }
+}
+
 function handleVictoryAction() {
   if (currentLevel === 1) {
-    currentLevel = 2;
+    highestLevelUnlocked = Math.max(highestLevelUnlocked, 2);
+    startLevel(2);
+    return;
   }
   restartCurrentLevel();
 }
@@ -1535,6 +1593,12 @@ function update(time) {
   previousTime = time;
   animationTime = time / 1000;
 
+  if (!gameHub.hidden) {
+    draw();
+    window.requestAnimationFrame(update);
+    return;
+  }
+
   const speedDifference = centrifuge.targetSpeed - centrifuge.speed;
   const speedChange = Math.min(Math.abs(speedDifference), DRUM_ACCELERATION * delta);
   centrifuge.speed += Math.sign(speedDifference) * speedChange;
@@ -1709,6 +1773,17 @@ canvas.addEventListener("pointermove", (event) => {
   }
 });
 replayButton.addEventListener("click", handleVictoryAction);
+victoryHubButton.addEventListener("click", openGameHub);
+openHubButton.addEventListener("click", openGameHub);
+startLevelOneButton.addEventListener("click", () => startLevel(1));
+startLevelTwoButton.addEventListener("click", () => startLevel(2));
+continueHubButton.addEventListener("click", resumeFromGameHub);
+gameHub.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    resumeFromGameHub();
+  }
+});
 spinToggleButton.addEventListener("click", toggleCentrifuge);
 counterclockwiseButton.addEventListener("click", () => setSpinDirection(-1));
 clockwiseButton.addEventListener("click", () => setSpinDirection(1));
@@ -1716,4 +1791,5 @@ clockwiseButton.addEventListener("click", () => setSpinDirection(1));
 updateLevelPresentation();
 updateSpinButton();
 resizeCanvas();
+startLevelOneButton.focus();
 window.requestAnimationFrame(update);
