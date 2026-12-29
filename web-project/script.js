@@ -1,5 +1,5 @@
 const canvas = document.querySelector("#game-canvas");
-const context = canvas.getContext("2d");
+let context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
 const levelLabel = document.querySelector("#level-label");
 const currentLevelStat = document.querySelector("#current-level-stat");
@@ -52,6 +52,14 @@ const NODE_C = { x: 820, y: 338 };
 
 if (!context) {
   throw new Error("Unable to initialize the game canvas.");
+}
+
+const backgroundCanvas = document.createElement("canvas");
+backgroundCanvas.width = GAME_WIDTH;
+backgroundCanvas.height = GAME_HEIGHT;
+const backgroundContext = backgroundCanvas.getContext("2d");
+if (!backgroundContext) {
+  throw new Error("Unable to initialize the cached game background.");
 }
 
 const player = {
@@ -735,7 +743,7 @@ function updateMouseTarget(event) {
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
   const style = window.getComputedStyle(canvas);
-  const pixelRatio = window.devicePixelRatio || 1;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   const contentWidth =
     bounds.width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
   const contentHeight =
@@ -751,6 +759,7 @@ function resizeCanvas() {
     0,
     0
   );
+  draw();
 }
 
 function drawTapestry(x, y, width, height, palette) {
@@ -1686,7 +1695,11 @@ function drawYarnBasket(x, y) {
   context.restore();
 }
 
-function drawBackground() {
+function renderStaticBackground() {
+  const activeContext = context;
+  context = backgroundContext;
+  context.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
   const wall = context.createLinearGradient(0, 0, 0, 220);
   wall.addColorStop(0, "#4e3933");
   wall.addColorStop(1, "#9a7051");
@@ -1756,6 +1769,11 @@ function drawBackground() {
   context.ellipse(480, 405, 178, 70, 0, 0, Math.PI * 2);
   context.stroke();
 
+  context = activeContext;
+}
+
+function drawBackground() {
+  context.drawImage(backgroundCanvas, 0, 0);
   const spinProgress = Math.min(1, centrifuge.speed / MAX_DRUM_SPEED);
   drawTransferPipe(NODE_A, NODE_B);
   drawTransferPipe(NODE_B, NODE_C);
@@ -1800,7 +1818,6 @@ function update(time) {
   animationTime = time / 1000;
 
   if (!gameHub.hidden || !victoryScreen.hidden || !defeatScreen.hidden) {
-    draw();
     window.requestAnimationFrame(update);
     return;
   }
@@ -2024,6 +2041,7 @@ updateLevelPresentation();
 updateLivesPresentation();
 updateSoundButton();
 updateSpinButton();
+renderStaticBackground();
 resizeCanvas();
 startLevelOneButton.focus();
 window.requestAnimationFrame(update);
