@@ -191,6 +191,7 @@ function resetOreBatch() {
 
 const keys = new Set();
 let previousTime = 0;
+let animationTime = 0;
 let lastSeparatedCount = -1;
 
 function resizeCanvas() {
@@ -934,6 +935,48 @@ function drawLoom(x, y) {
     context.lineTo(x + 130, row);
     context.stroke();
   });
+
+  const shuttleActive = keys.has("j") || keys.has("l");
+  const warpTension = shuttleActive ? 9 : 3;
+  const knotY = y + 101;
+  context.lineCap = "round";
+  context.lineWidth = 1.6;
+  context.shadowBlur = shuttleActive ? 6 : 2;
+  context.shadowColor = "#f2c878";
+  for (let thread = 0; thread < 5; thread++) {
+    const baseX = x + 70 + thread * 7;
+    const crossingDirection = thread % 2 === 0 ? -1 : 1;
+    context.strokeStyle = thread % 2 === 0 ? "#f1d08a" : "#d88955";
+    context.beginPath();
+    for (let step = 0; step <= 16; step++) {
+      const progress = step / 16;
+      const threadY = y + 68 + progress * 66;
+      const knotStrength = Math.max(0, 1 - Math.abs(threadY - knotY) / 17);
+      const crossing = crossingDirection * 11 * knotStrength;
+      const sway =
+        Math.sin(animationTime * 2.8 + thread * 1.2 + progress * 8) *
+        warpTension *
+        knotStrength;
+      const threadX = baseX + crossing + sway;
+      if (step === 0) {
+        context.moveTo(threadX, threadY);
+      } else {
+        context.lineTo(threadX, threadY);
+      }
+    }
+    context.stroke();
+  }
+  context.shadowBlur = 0;
+  context.fillStyle = "#f5d28b";
+  context.beginPath();
+  context.arc(
+    x + 84 + Math.sin(animationTime * 2) * 2,
+    knotY,
+    shuttleActive ? 3 : 2,
+    0,
+    Math.PI * 2
+  );
+  context.fill();
   context.restore();
 
   context.fillStyle = "#bc8551";
@@ -1115,6 +1158,7 @@ function draw() {
 function update(time) {
   const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
   previousTime = time;
+  animationTime = time / 1000;
 
   const speedDifference = centrifuge.targetSpeed - centrifuge.speed;
   const speedChange = Math.min(Math.abs(speedDifference), DRUM_ACCELERATION * delta);
