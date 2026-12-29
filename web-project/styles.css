@@ -14,6 +14,7 @@ body {
 }
 
 .game {
+  position: relative;
   width: min(100%, 60rem);
   padding: clamp(1rem, 3vw, 2rem);
   background: #29211d;
@@ -101,6 +102,73 @@ canvas {
 canvas:focus-visible {
   border-color: #efbd78;
   box-shadow: 0 0 0 3px rgb(239 189 120 / 25%);
+}
+
+.level-victory {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(25 18 15 / 78%);
+  border: 1px solid rgb(239 189 120 / 35%);
+  border-radius: 0.75rem;
+  backdrop-filter: blur(3px);
+}
+
+.level-victory[hidden] {
+  display: none;
+}
+
+.level-victory__card {
+  width: min(100%, 25rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  color: #f5e8d5;
+  text-align: center;
+  background: linear-gradient(145deg, #493328, #29211d);
+  border: 1px solid #d9aa5d;
+  border-radius: 1rem;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 40%);
+}
+
+.level-victory__eyebrow {
+  margin: 0 0 0.6rem;
+  color: #efbd78;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.level-victory h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+}
+
+.level-victory__card p:not(.level-victory__eyebrow) {
+  margin: 0.8rem 0 1.4rem;
+  color: #dfc7a8;
+  line-height: 1.5;
+}
+
+.level-victory__button {
+  padding: 0.7rem 1.1rem;
+  color: #29211d;
+  font: inherit;
+  font-weight: 700;
+  background: #efbd78;
+  border: 1px solid #f5d69f;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.level-victory__button:hover {
+  background: #f5d69f;
+}
+
+.level-victory__button:focus-visible {
+  outline: 3px solid #fff1d2;
+  outline-offset: 3px;
 }
 
 .game__footer {

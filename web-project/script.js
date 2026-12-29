@@ -6,6 +6,8 @@ const weaveStatus = document.querySelector("#weave-status");
 const oreStatus = document.querySelector("#ore-status");
 const oreProgress = document.querySelector("#ore-progress");
 const collectionStatus = document.querySelector("#collection-status");
+const victoryScreen = document.querySelector("#level-victory");
+const replayButton = document.querySelector("#replay-level");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 const NODE_A = { x: 515, y: 338 };
@@ -65,6 +67,10 @@ function updateLevelCompletion() {
 
   levelHint.textContent =
     "Level 1 complete! Warp cleared and all 6 ore pieces reached Node B.";
+  if (victoryScreen.hidden) {
+    victoryScreen.hidden = false;
+    replayButton.focus();
+  }
   return true;
 }
 
@@ -205,6 +211,26 @@ function resetOreBatch() {
   oreProgress.value = 0;
   collectionStatus.textContent = `Node B received: 0/${mixedOreSprite.fragments.length}`;
   levelHint.textContent = "Fresh beginner batch ready. Spin the rig with Space.";
+}
+
+function restartLevelOne() {
+  totalWovenRows = 0;
+  wovenRows.length = 0;
+  weaveStatus.textContent = "Woven rows: 0";
+  shuttle.x = SHUTTLE_MIN_X;
+  shuttle.lastEdge = "left";
+  player.x = 320;
+  player.y = (GAME_HEIGHT - player.size) / 2;
+  centrifuge.angle = 0;
+  centrifuge.speed = 0;
+  centrifuge.targetSpeed = 0;
+  keys.clear();
+  resetOreBatch();
+  status.textContent = "Rig idle · press Space to spin both nodes";
+  levelHint.textContent =
+    "No timer or penalties. Hold L/J to cross the loom 3 times, then press Space to run the rig.";
+  victoryScreen.hidden = true;
+  canvas.focus();
 }
 
 const keys = new Set();
@@ -1245,7 +1271,7 @@ const movementKeys = new Set([
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
-  if (document.activeElement !== canvas) {
+  if (!victoryScreen.hidden || document.activeElement !== canvas) {
     return;
   }
 
@@ -1291,6 +1317,7 @@ window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resizeCanvas);
 new ResizeObserver(resizeCanvas).observe(canvas);
 canvas.addEventListener("pointerdown", () => canvas.focus());
+replayButton.addEventListener("click", restartLevelOne);
 
 resizeCanvas();
 window.requestAnimationFrame(update);

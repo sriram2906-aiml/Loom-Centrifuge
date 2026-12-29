@@ -38,6 +38,26 @@
       >
         Your browser does not support the HTML canvas.
       </canvas>
+      <section
+        class="level-victory"
+        id="level-victory"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="victory-title"
+        aria-describedby="victory-message"
+        hidden
+      >
+        <div class="level-victory__card">
+          <p class="level-victory__eyebrow">LEVEL 1 CLEARED</p>
+          <h2 id="victory-title">A masterful separation!</h2>
+          <p id="victory-message">
+            You untangled the warp and delivered all 6 ore pieces to Node B.
+          </p>
+          <button class="level-victory__button" id="replay-level" type="button">
+            Replay Level 1
+          </button>
+        </div>
+      </section>
       <footer class="game__footer">
         <span>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</span>
         <span>Press <kbd>Space</kbd> to spin both nodes</span>
