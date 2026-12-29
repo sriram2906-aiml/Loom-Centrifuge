@@ -32,7 +32,15 @@
         <span>Press <kbd>Space</kbd> to spin the drum</span>
         <span>Hold <kbd>J</kbd>/<kbd>L</kbd> to shuttle across the loom</span>
         <span id="weave-status" aria-live="polite">Woven rows: 0</span>
-        <span id="ore-status" aria-live="polite">Separated ore: 0/6</span>
+        <div class="ore-progress">
+          <progress
+            id="ore-progress"
+            value="0"
+            max="6"
+            aria-label="Ore separation progress"
+          ></progress>
+          <span id="ore-status" aria-live="polite">Separated ore: 0/6</span>
+        </div>
         <span id="collection-status" aria-live="polite">Collected: 0/6</span>
       </footer>
     </main>

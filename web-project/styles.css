@@ -73,6 +73,37 @@ canvas:focus-visible {
   flex-wrap: wrap;
 }
 
+.ore-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ore-progress progress {
+  width: 7rem;
+  height: 0.55rem;
+  overflow: hidden;
+  appearance: none;
+  background: #45352c;
+  border: 0;
+  border-radius: 999px;
+}
+
+.ore-progress progress::-webkit-progress-bar {
+  background: #45352c;
+  border-radius: 999px;
+}
+
+.ore-progress progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #bf7050, #d9aa5d, #7fa89b);
+  border-radius: 999px;
+}
+
+.ore-progress progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #bf7050, #d9aa5d, #7fa89b);
+  border-radius: 999px;
+}
+
 kbd {
   display: inline-block;
   min-width: 1.3rem;

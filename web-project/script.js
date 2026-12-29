@@ -3,6 +3,7 @@ const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
 const weaveStatus = document.querySelector("#weave-status");
 const oreStatus = document.querySelector("#ore-status");
+const oreProgress = document.querySelector("#ore-progress");
 const collectionStatus = document.querySelector("#collection-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
@@ -166,6 +167,7 @@ function resetOreBatch() {
   collectedOreCount = 0;
   lastSeparatedCount = 0;
   oreStatus.textContent = `Separated ore: 0/${mixedOreSprite.fragments.length}`;
+  oreProgress.value = 0;
   collectionStatus.textContent = `Collected: 0/${mixedOreSprite.fragments.length}`;
 }
 
@@ -572,6 +574,7 @@ function updateOreSeparation(delta, spinProgress) {
 
   if (separatedCount !== lastSeparatedCount) {
     oreStatus.textContent = `Separated ore: ${separatedCount}/${fragments.length}`;
+    oreProgress.value = separatedCount;
     lastSeparatedCount = separatedCount;
   }
 }
