@@ -280,11 +280,18 @@ canvas:focus-visible {
 }
 
 .level-defeat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
   z-index: 2;
+  box-sizing: border-box;
+  padding: 1rem;
   background: rgb(35 16 15 / 84%);
 }
 
 .level-defeat .level-victory__card {
+  margin: auto;
   border-color: #b65e4d;
 }
 
