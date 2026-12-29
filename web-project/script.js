@@ -14,6 +14,19 @@ const player = {
   size: 28,
   speed: 240,
 };
+const MAX_DRUM_SPEED = Math.PI * 3;
+const DRUM_ACCELERATION = 7.5;
+const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
+const mixedOreSprite = {
+  fragments: [
+    { angle: -2.55, density: 0.86, size: 7, color: "#c8704d", highlight: "#f0b37b" },
+    { angle: -1.55, density: 0.34, size: 6, color: "#7fa89b", highlight: "#c1dfc2" },
+    { angle: -0.62, density: 0.96, size: 7, color: "#d7a752", highlight: "#f4d28a" },
+    { angle: 0.28, density: 0.61, size: 6, color: "#698b83", highlight: "#b7d1b4" },
+    { angle: 1.22, density: 0.24, size: 6, color: "#a6a18b", highlight: "#e5d6ad" },
+    { angle: 2.2, density: 0.76, size: 7, color: "#ae6044", highlight: "#e9a874" },
+  ],
+};
 const keys = new Set();
 let previousTime = 0;
 
@@ -218,7 +231,42 @@ function drawAngledBumperWell(x, y) {
   context.restore();
 }
 
-function drawCentrifuge(x, y) {
+function drawMixedOreSprite(x, y, separation) {
+  mixedOreSprite.fragments.forEach((fragment) => {
+    const radius = 4 + fragment.density * (9 + separation * 25);
+    const oreX = x + Math.cos(fragment.angle) * radius;
+    const oreY = y + Math.sin(fragment.angle) * radius;
+    const size = fragment.size;
+
+    context.save();
+    context.translate(oreX, oreY);
+    context.rotate(fragment.angle);
+    context.fillStyle = fragment.color;
+    context.strokeStyle = "#392f29";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(-size * 0.8, -size * 0.2);
+    context.lineTo(-size * 0.35, -size);
+    context.lineTo(size * 0.55, -size * 0.65);
+    context.lineTo(size, size * 0.1);
+    context.lineTo(size * 0.25, size * 0.85);
+    context.lineTo(-size * 0.65, size * 0.55);
+    context.closePath();
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = fragment.highlight;
+    context.beginPath();
+    context.moveTo(-size * 0.35, -size);
+    context.lineTo(size * 0.55, -size * 0.65);
+    context.lineTo(size * 0.1, -size * 0.05);
+    context.closePath();
+    context.fill();
+    context.restore();
+  });
+}
+
+function drawCentrifuge(x, y, rotation, spinProgress) {
   context.save();
   context.fillStyle = "rgb(43 29 24 / 34%)";
   context.beginPath();
@@ -273,6 +321,9 @@ function drawCentrifuge(x, y) {
   context.beginPath();
   context.arc(x, drumY, 48, 0, Math.PI * 2);
   context.clip();
+  context.translate(x, drumY);
+  context.rotate(rotation);
+  context.translate(-x, -drumY);
   const textile = context.createRadialGradient(x - 12, drumY - 14, 4, x, drumY, 48);
   textile.addColorStop(0, "#dda96a");
   textile.addColorStop(0.5, "#9d5944");
@@ -292,11 +343,12 @@ function drawCentrifuge(x, y) {
     context.lineTo(x + 48, drumY + thread);
     context.stroke();
   }
+  drawMixedOreSprite(x, drumY, spinProgress);
   context.restore();
 
   context.fillStyle = "#d9d2bc";
   for (let hole = 0; hole < 16; hole++) {
-    const angle = (hole / 16) * Math.PI * 2;
+    const angle = (hole / 16) * Math.PI * 2 + rotation;
     context.beginPath();
     context.arc(x + Math.cos(angle) * 55, drumY + Math.sin(angle) * 55, 2.3, 0, Math.PI * 2);
     context.fill();
@@ -318,11 +370,10 @@ function drawCentrifuge(x, y) {
   context.strokeStyle = "#d7c6a1";
   context.lineWidth = 2;
   context.stroke();
-  context.fillStyle = "#e5aa5e";
+  context.fillStyle = spinProgress > 0.05 ? "#e5aa5e" : "#9ed0a0";
   context.beginPath();
   context.arc(x + 70, y - 56, 6, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = "#9ed0a0";
   context.fillRect(x + 65, y - 43, 10, 3);
 
   context.fillStyle = "#cbbd9e";
@@ -538,7 +589,12 @@ function drawBackground() {
   context.ellipse(480, 405, 178, 70, 0, 0, Math.PI * 2);
   context.stroke();
 
-  drawCentrifuge(680, 338);
+  drawCentrifuge(
+    680,
+    338,
+    centrifuge.angle,
+    Math.min(1, centrifuge.speed / MAX_DRUM_SPEED)
+  );
   drawLoom(40, 250);
   drawYarnBasket(790, 421);
 }
@@ -559,6 +615,17 @@ function draw() {
 function update(time) {
   const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
   previousTime = time;
+
+  const speedDifference = centrifuge.targetSpeed - centrifuge.speed;
+  const speedChange = Math.min(Math.abs(speedDifference), DRUM_ACCELERATION * delta);
+  centrifuge.speed += Math.sign(speedDifference) * speedChange;
+  centrifuge.angle = (centrifuge.angle + centrifuge.speed * delta) % (Math.PI * 2);
+
+  if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
+    status.textContent = "Drum spinning · press Space to stop";
+  } else if (centrifuge.targetSpeed === 0 && centrifuge.speed === 0) {
+    status.textContent = "Drum idle · press Space to spin";
+  }
 
   const horizontal =
     Number(keys.has("arrowright") || keys.has("d")) -
@@ -594,10 +661,23 @@ const movementKeys = new Set([
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
-  if (document.activeElement === canvas && movementKeys.has(key)) {
+  if (document.activeElement !== canvas) {
+    return;
+  }
+
+  if (event.code === "Space") {
+    event.preventDefault();
+    if (event.repeat) {
+      return;
+    }
+
+    centrifuge.targetSpeed =
+      centrifuge.targetSpeed === 0 ? MAX_DRUM_SPEED : 0;
+    status.textContent =
+      centrifuge.targetSpeed === 0 ? "Drum slowing down" : "Drum accelerating";
+  } else if (movementKeys.has(key)) {
     event.preventDefault();
     keys.add(key);
-    status.textContent = "Playing";
   }
 });
 
