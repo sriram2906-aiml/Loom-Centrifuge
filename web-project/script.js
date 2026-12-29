@@ -112,6 +112,122 @@ function drawWindow(x, y) {
   context.fillRect(x - 12, y + 100, 134, 8);
 }
 
+function drawCentrifuge(x, y) {
+  context.save();
+  context.fillStyle = "rgb(43 29 24 / 34%)";
+  context.beginPath();
+  context.ellipse(x, y + 105, 98, 14, 0, 0, Math.PI * 2);
+  context.fill();
+
+  const frame = context.createLinearGradient(x - 70, y + 48, x + 70, y + 92);
+  frame.addColorStop(0, "#594438");
+  frame.addColorStop(0.5, "#a17b58");
+  frame.addColorStop(1, "#49382f");
+  context.fillStyle = frame;
+  context.fillRect(x - 59, y + 38, 17, 47);
+  context.fillRect(x + 42, y + 38, 17, 47);
+  context.fillRect(x - 88, y + 82, 176, 14);
+  context.fillStyle = "#d1a878";
+  context.fillRect(x - 78, y + 84, 156, 3);
+
+  const housing = context.createLinearGradient(x - 90, y - 78, x + 90, y + 82);
+  housing.addColorStop(0, "#d0c4a8");
+  housing.addColorStop(0.32, "#777e76");
+  housing.addColorStop(0.7, "#495a57");
+  housing.addColorStop(1, "#293a3b");
+  context.fillStyle = housing;
+  context.beginPath();
+  context.roundRect(x - 92, y - 82, 184, 162, 20);
+  context.fill();
+  context.strokeStyle = "#d8c6a2";
+  context.lineWidth = 3;
+  context.stroke();
+
+  const drumY = y - 6;
+  const drum = context.createRadialGradient(x - 14, drumY - 18, 8, x, drumY, 71);
+  drum.addColorStop(0, "#71817b");
+  drum.addColorStop(0.72, "#334a4a");
+  drum.addColorStop(1, "#202e31");
+  context.fillStyle = drum;
+  context.beginPath();
+  context.arc(x, drumY, 68, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#d8d0b8";
+  context.lineWidth = 8;
+  context.stroke();
+  context.strokeStyle = "#9eac9d";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(x, drumY, 57, 0, Math.PI * 2);
+  context.stroke();
+
+  context.save();
+  context.beginPath();
+  context.arc(x, drumY, 48, 0, Math.PI * 2);
+  context.clip();
+  const textile = context.createRadialGradient(x - 12, drumY - 14, 4, x, drumY, 48);
+  textile.addColorStop(0, "#dda96a");
+  textile.addColorStop(0.5, "#9d5944");
+  textile.addColorStop(1, "#4b5e55");
+  context.fillStyle = textile;
+  context.fillRect(x - 48, drumY - 48, 96, 96);
+
+  context.strokeStyle = "rgb(255 221 159 / 52%)";
+  context.lineWidth = 2;
+  for (let thread = -42; thread <= 42; thread += 10) {
+    context.beginPath();
+    context.moveTo(x + thread, drumY - 48);
+    context.lineTo(x + thread, drumY + 48);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(x - 48, drumY + thread);
+    context.lineTo(x + 48, drumY + thread);
+    context.stroke();
+  }
+  context.restore();
+
+  context.fillStyle = "#d9d2bc";
+  for (let hole = 0; hole < 16; hole++) {
+    const angle = (hole / 16) * Math.PI * 2;
+    context.beginPath();
+    context.arc(x + Math.cos(angle) * 55, drumY + Math.sin(angle) * 55, 2.3, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.fillStyle = "#b9c5b5";
+  context.beginPath();
+  context.arc(x, drumY, 14, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#33494a";
+  context.beginPath();
+  context.arc(x, drumY, 7, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#394644";
+  context.beginPath();
+  context.roundRect(x + 57, y - 70, 27, 38, 5);
+  context.fill();
+  context.strokeStyle = "#d7c6a1";
+  context.lineWidth = 2;
+  context.stroke();
+  context.fillStyle = "#e5aa5e";
+  context.beginPath();
+  context.arc(x + 70, y - 56, 6, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#9ed0a0";
+  context.fillRect(x + 65, y - 43, 10, 3);
+
+  context.fillStyle = "#cbbd9e";
+  for (let bolt = 0; bolt < 8; bolt++) {
+    const angle = (bolt / 8) * Math.PI * 2;
+    context.beginPath();
+    context.arc(x + Math.cos(angle) * 80, y - 2 + Math.sin(angle) * 68, 2.5, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  context.restore();
+}
+
 function drawLoom(x, y) {
   context.save();
   context.fillStyle = "rgb(43 29 24 / 32%)";
@@ -314,6 +430,7 @@ function drawBackground() {
   context.ellipse(480, 405, 178, 70, 0, 0, Math.PI * 2);
   context.stroke();
 
+  drawCentrifuge(680, 338);
   drawLoom(40, 250);
   drawYarnBasket(790, 421);
 }
