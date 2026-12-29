@@ -15,6 +15,7 @@ const victoryEyebrow = document.querySelector("#victory-eyebrow");
 const victoryTitle = document.querySelector("#victory-title");
 const victoryMessage = document.querySelector("#victory-message");
 const dashStatus = document.querySelector("#dash-status");
+const rotationStatus = document.querySelector("#rotation-status");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 const PLAYER_START_X = 212;
@@ -102,7 +103,7 @@ const SOLID_PROPS = [
   { x: NODE_C.x - 96, y: 250, width: 192, height: 194 },
   { x: 226, y: 431, width: 110, height: 74 },
 ];
-const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
+const centrifuge = { angle: 0, speed: 0, targetSpeed: 0, direction: 1 };
 const shuttle = {
   x: SHUTTLE_MIN_X,
   speed: 180,
@@ -354,6 +355,8 @@ function restartCurrentLevel() {
   centrifuge.angle = 0;
   centrifuge.speed = 0;
   centrifuge.targetSpeed = 0;
+  centrifuge.direction = 1;
+  rotationStatus.textContent = "Spin direction: clockwise";
   keys.clear();
   resetOreBatch();
   status.textContent = "Rig idle · press Space to spin all three nodes";
@@ -1442,7 +1445,11 @@ function update(time) {
   const speedDifference = centrifuge.targetSpeed - centrifuge.speed;
   const speedChange = Math.min(Math.abs(speedDifference), DRUM_ACCELERATION * delta);
   centrifuge.speed += Math.sign(speedDifference) * speedChange;
-  centrifuge.angle = (centrifuge.angle + centrifuge.speed * delta) % (Math.PI * 2);
+  centrifuge.angle =
+    (centrifuge.angle +
+      centrifuge.speed * delta * centrifuge.direction +
+      Math.PI * 2) %
+    (Math.PI * 2);
   updateOrePhysics(delta);
 
   const shuttleDirection = Number(keys.has("l")) - Number(keys.has("j"));
@@ -1572,6 +1579,15 @@ window.addEventListener("keydown", (event) => {
     }
     status.textContent =
       centrifuge.targetSpeed === 0 ? "Rig slowing down" : "Rig accelerating";
+  } else if (key === "q" || key === "e") {
+    event.preventDefault();
+    if (!event.repeat) {
+      centrifuge.direction = key === "q" ? -1 : 1;
+      rotationStatus.textContent =
+        centrifuge.direction < 0
+          ? "Spin direction: counter-clockwise"
+          : "Spin direction: clockwise";
+    }
   } else if (key === "shift") {
     event.preventDefault();
     keys.add("shift");

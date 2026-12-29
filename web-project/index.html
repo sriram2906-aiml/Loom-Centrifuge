@@ -33,7 +33,7 @@
         id="game-canvas"
         width="960"
         height="540"
-        aria-label="Tapestry loft with a three-node centrifuge cascade: Node A sorts, Node B refines, and Node C collects. Move with the arrow keys or WASD; hold Shift while moving to dash; press Space to spin all nodes."
+        aria-label="Tapestry loft with a three-node centrifuge cascade: Node A sorts, Node B refines, and Node C collects. Move with the arrow keys or WASD; hold Shift while moving to dash; press Q or E to choose spin direction and Space to start or stop all nodes."
         tabindex="0"
       >
         Your browser does not support the HTML canvas.
@@ -61,7 +61,9 @@
       <footer class="game__footer">
         <span>Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</span>
         <span>Hold <kbd>Shift</kbd> + move to dash</span>
+        <span>Press <kbd>Q</kbd>/<kbd>E</kbd> to set spin direction</span>
         <span>Press <kbd>Space</kbd> to spin all three nodes</span>
+        <span id="rotation-status" aria-live="polite">Spin direction: clockwise</span>
         <span>Node A sorts → Node B refines → Node C collects</span>
         <span>Hold <kbd>J</kbd>/<kbd>L</kbd> to push through the warp</span>
         <span id="weave-status" aria-live="polite">Woven rows: 0</span>
