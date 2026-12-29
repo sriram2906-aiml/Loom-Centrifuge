@@ -53,6 +53,40 @@ h1 {
   margin: 0;
 }
 
+.level-brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(12rem, 0.8fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1.1rem;
+  padding: 0.8rem 1rem;
+  background: #352a23;
+  border: 1px solid #6a4e37;
+  border-radius: 0.65rem;
+}
+
+.level-brief__tag {
+  margin: 0 0 0.25rem;
+  color: #e9ae69;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.level-brief__goal,
+.level-brief__hint {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.level-brief__goal {
+  color: #f5e8d5;
+}
+
+.level-brief__hint {
+  color: #d4b68c;
+}
+
 canvas {
   display: block;
   width: 100%;
@@ -126,5 +160,9 @@ kbd {
   .game__header {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .level-brief {
+    grid-template-columns: 1fr;
   }
 }

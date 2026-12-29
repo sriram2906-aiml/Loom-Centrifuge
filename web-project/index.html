@@ -11,13 +11,24 @@
     <main class="game">
       <header class="game__header">
         <div>
-          <p class="eyebrow">LINKED TWO-STAGE CENTRIFUGE</p>
+          <p class="eyebrow">LEVEL 1 · BEGINNER</p>
           <h1>Tapestry Loft</h1>
         </div>
         <p class="game__status" id="game-status" aria-live="polite">
           Rig idle · press Space to spin both nodes
         </p>
       </header>
+      <section class="level-brief" aria-labelledby="level-title">
+        <div>
+          <p class="level-brief__tag" id="level-title">OBJECTIVE</p>
+          <p class="level-brief__goal">
+            Sort all 6 mixed ore pieces in Node A and receive them in Node B.
+          </p>
+        </div>
+        <p class="level-brief__hint" id="level-hint" aria-live="polite">
+          No timer or penalties. Press Space to start; the linked rig handles sorting and transfer.
+        </p>
+      </section>
       <canvas
         id="game-canvas"
         width="960"

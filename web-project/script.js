@@ -1,6 +1,7 @@
 const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const status = document.querySelector("#game-status");
+const levelHint = document.querySelector("#level-hint");
 const weaveStatus = document.querySelector("#weave-status");
 const oreStatus = document.querySelector("#ore-status");
 const oreProgress = document.querySelector("#ore-progress");
@@ -28,11 +29,11 @@ const ORE_WALL_RESTITUTION = 0.44;
 const ORE_CONTACT_RESTITUTION = 0.42;
 const ORE_CONTACT_FRICTION = 0.12;
 const DENSITY_SPLIT = 0.65;
-const SEPARATION_SPIN_THRESHOLD = 0.45;
-const ORE_SORTING_STRENGTH = 7;
+const SEPARATION_SPIN_THRESHOLD = 0.4;
+const ORE_SORTING_STRENGTH = 8;
 const COLLECTOR_RING_RADIUS = 78;
 const COLLECTOR_ENTRY_RADIUS = 68;
-const COLLECTOR_SPIN_THRESHOLD = 0.9;
+const COLLECTOR_SPIN_THRESHOLD = 0.82;
 const ORE_EJECTION_SPEED = 180;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
@@ -185,6 +186,7 @@ function resetOreBatch() {
   oreStatus.textContent = `Separated ore: 0/${mixedOreSprite.fragments.length}`;
   oreProgress.value = 0;
   collectionStatus.textContent = `Node B received: 0/${mixedOreSprite.fragments.length}`;
+  levelHint.textContent = "Fresh beginner batch ready. Spin the rig with Space.";
 }
 
 const keys = new Set();
@@ -403,6 +405,9 @@ function collectOreFragment(fragment) {
   collectedOreCount++;
   collectionStatus.textContent =
     `Node B received: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
+  if (collectedOreCount === mixedOreSprite.fragments.length) {
+    levelHint.textContent = "Level 1 complete! All 6 ore pieces reached Node B.";
+  }
 }
 
 function beginOreTransfer(fragment) {
@@ -1187,8 +1192,13 @@ window.addEventListener("keydown", (event) => {
         resetOreBatch();
       }
       centrifuge.targetSpeed = MAX_DRUM_SPEED;
+      levelHint.textContent = "Rig running. Watch separation, then follow the transfer into Node B.";
     } else {
       centrifuge.targetSpeed = 0;
+      levelHint.textContent =
+        collectedOreCount === mixedOreSprite.fragments.length
+          ? "Level 1 complete! All 6 ore pieces reached Node B."
+          : "Rig paused. Press Space again to resume this batch.";
     }
     status.textContent =
       centrifuge.targetSpeed === 0 ? "Rig slowing down" : "Rig accelerating";
