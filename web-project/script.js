@@ -152,8 +152,14 @@ mixedOreSprite.fragments.forEach((fragment, index) => {
   fragment.separationTime = 0;
   fragment.separated = false;
   fragment.ejecting = false;
+  fragment.transferring = false;
   fragment.collected = false;
   fragment.collectorAngle = 0;
+  fragment.ejectWorldX = 0;
+  fragment.ejectWorldY = 0;
+  fragment.transferStartX = 0;
+  fragment.transferStartY = 0;
+  fragment.transferProgress = 0;
 });
 
 function resetOreBatch() {
@@ -165,8 +171,14 @@ function resetOreBatch() {
     fragment.separationTime = 0;
     fragment.separated = false;
     fragment.ejecting = false;
+    fragment.transferring = false;
     fragment.collected = false;
     fragment.collectorAngle = 0;
+    fragment.ejectWorldX = 0;
+    fragment.ejectWorldY = 0;
+    fragment.transferStartX = 0;
+    fragment.transferStartY = 0;
+    fragment.transferProgress = 0;
   });
   collectedOreCount = 0;
   lastSeparatedCount = 0;
@@ -381,16 +393,24 @@ function drawAngledBumperWell(x, y) {
 }
 
 function collectOreFragment(fragment) {
+  fragment.transferring = false;
   fragment.ejecting = false;
   fragment.collected = true;
   fragment.vx = 0;
   fragment.vy = 0;
   fragment.collectorAngle =
-    (Math.atan2(fragment.y, fragment.x) + centrifuge.angle + Math.PI * 2) %
-    (Math.PI * 2);
+    (fragment.slotIndex / mixedOreSprite.fragments.length) * Math.PI * 2;
   collectedOreCount++;
   collectionStatus.textContent =
-    `Collected: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
+    `Node B received: ${collectedOreCount}/${mixedOreSprite.fragments.length}`;
+}
+
+function beginOreTransfer(fragment) {
+  fragment.ejecting = false;
+  fragment.transferring = true;
+  fragment.transferStartX = fragment.ejectWorldX;
+  fragment.transferStartY = fragment.ejectWorldY;
+  fragment.transferProgress = 0;
 }
 
 function updateOrePhysics(delta) {
@@ -403,22 +423,37 @@ function updateOrePhysics(delta) {
       return;
     }
 
+    if (fragment.transferring) {
+      fragment.transferProgress = Math.min(1, fragment.transferProgress + delta / 1.1);
+      if (fragment.transferProgress === 1) {
+        collectOreFragment(fragment);
+      }
+      return;
+    }
+
     if (
       !fragment.ejecting &&
       fragment.separated &&
       spinProgress >= COLLECTOR_SPIN_THRESHOLD
     ) {
-      const radius = Math.hypot(fragment.x, fragment.y) || 1;
+      const worldX = Math.cos(centrifuge.angle) * fragment.x -
+        Math.sin(centrifuge.angle) * fragment.y;
+      const worldY = Math.sin(centrifuge.angle) * fragment.x +
+        Math.cos(centrifuge.angle) * fragment.y;
       fragment.ejecting = true;
-      fragment.vx = (fragment.x / radius) * ORE_EJECTION_SPEED;
-      fragment.vy = (fragment.y / radius) * ORE_EJECTION_SPEED;
+      fragment.ejectWorldX = NODE_A.x + worldX;
+      fragment.ejectWorldY = NODE_A.y - 6 + worldY;
     }
 
     if (fragment.ejecting) {
-      fragment.x += fragment.vx * delta;
-      fragment.y += fragment.vy * delta;
-      if (Math.hypot(fragment.x, fragment.y) >= COLLECTOR_ENTRY_RADIUS) {
-        collectOreFragment(fragment);
+      fragment.ejectWorldX += ORE_EJECTION_SPEED * delta;
+      if (
+        Math.hypot(
+          fragment.ejectWorldX - NODE_A.x,
+          fragment.ejectWorldY - (NODE_A.y - 6)
+        ) >= COLLECTOR_ENTRY_RADIUS
+      ) {
+        beginOreTransfer(fragment);
       }
       return;
     }
@@ -482,7 +517,14 @@ function resolveOreCollisions() {
       for (let second = first + 1; second < fragments.length; second++) {
         const a = fragments[first];
         const b = fragments[second];
-        if (a.ejecting || a.collected || b.ejecting || b.collected) {
+        if (
+          a.ejecting ||
+          a.transferring ||
+          a.collected ||
+          b.ejecting ||
+          b.transferring ||
+          b.collected
+        ) {
           continue;
         }
         const dx = b.x - a.x;
@@ -534,7 +576,7 @@ function resolveOreCollisions() {
   }
 
   fragments.forEach((fragment) => {
-    if (!fragment.ejecting && !fragment.collected) {
+    if (!fragment.ejecting && !fragment.transferring && !fragment.collected) {
       resolveOreWallCollision(fragment);
     }
   });
@@ -545,7 +587,7 @@ function updateOreSeparation(delta, spinProgress) {
   let separatedCount = 0;
 
   fragments.forEach((fragment) => {
-    if (fragment.ejecting || fragment.collected) {
+    if (fragment.ejecting || fragment.transferring || fragment.collected) {
       if (fragment.separated) {
         separatedCount++;
       }
@@ -631,22 +673,26 @@ function drawOreFragment(fragment, x, y) {
 
 function drawMixedOreSprite(x, y) {
   mixedOreSprite.fragments.forEach((fragment) => {
-    if (!fragment.ejecting && !fragment.collected) {
+    if (!fragment.ejecting && !fragment.transferring && !fragment.collected) {
       drawOreFragment(fragment, x + fragment.x, y + fragment.y);
     }
   });
 }
 
-function drawCollectorContents(x, y, rotation) {
+function drawCollectorContents(x, y, rotation, nodeIndex) {
   mixedOreSprite.fragments.forEach((fragment) => {
-    if (fragment.ejecting) {
-      context.save();
-      context.translate(x, y);
-      context.rotate(rotation);
-      context.translate(-x, -y);
-      drawOreFragment(fragment, x + fragment.x, y + fragment.y);
-      context.restore();
-    } else if (fragment.collected) {
+    if (nodeIndex === 0 && fragment.ejecting) {
+      drawOreFragment(fragment, fragment.ejectWorldX, fragment.ejectWorldY);
+    } else if (nodeIndex === 0 && fragment.transferring) {
+      const progress = fragment.transferProgress;
+      const endX = NODE_B.x - COLLECTOR_ENTRY_RADIUS;
+      const endY = NODE_B.y - 6;
+      drawOreFragment(
+        fragment,
+        fragment.transferStartX + (endX - fragment.transferStartX) * progress,
+        fragment.transferStartY + (endY - fragment.transferStartY) * progress
+      );
+    } else if (nodeIndex === 1 && fragment.collected) {
       drawOreFragment(
         fragment,
         x + Math.cos(fragment.collectorAngle) * COLLECTOR_RING_RADIUS,
@@ -656,7 +702,39 @@ function drawCollectorContents(x, y, rotation) {
   });
 }
 
-function drawCentrifuge(x, y, rotation, spinProgress) {
+function drawTransferPipe() {
+  const startX = NODE_A.x + 92;
+  const endX = NODE_B.x - 92;
+  const pipeY = NODE_A.y - 6;
+
+  context.save();
+  context.lineCap = "round";
+  context.strokeStyle = "#283636";
+  context.lineWidth = 20;
+  context.beginPath();
+  context.moveTo(startX, pipeY);
+  context.lineTo(endX, pipeY);
+  context.stroke();
+  context.strokeStyle = "#bd8b55";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(startX, pipeY);
+  context.lineTo(endX, pipeY);
+  context.stroke();
+
+  for (let x = startX + 16; x < endX - 8; x += 24) {
+    context.fillStyle = "#e3c28e";
+    context.beginPath();
+    context.moveTo(x, pipeY - 5);
+    context.lineTo(x + 7, pipeY);
+    context.lineTo(x, pipeY + 5);
+    context.closePath();
+    context.fill();
+  }
+  context.restore();
+}
+
+function drawCentrifuge(x, y, rotation, spinProgress, nodeIndex, showOre) {
   context.save();
   context.fillStyle = "rgb(43 29 24 / 34%)";
   context.beginPath();
@@ -686,6 +764,13 @@ function drawCentrifuge(x, y, rotation, spinProgress) {
   context.strokeStyle = "#d8c6a2";
   context.lineWidth = 3;
   context.stroke();
+  context.fillStyle = "#342c26";
+  context.fillRect(x - 46, y - 106, 92, 18);
+  context.fillStyle = "#f0d39a";
+  context.font = "700 9px system-ui, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(nodeIndex === 0 ? "NODE A · SORT" : "NODE B · COLLECT", x, y - 97);
 
   const drumY = y - 6;
   drawAngledBumperWell(x, drumY);
@@ -733,7 +818,9 @@ function drawCentrifuge(x, y, rotation, spinProgress) {
     context.lineTo(x + 48, drumY + thread);
     context.stroke();
   }
-  drawMixedOreSprite(x, drumY);
+  if (showOre) {
+    drawMixedOreSprite(x, drumY);
+  }
   context.restore();
 
   context.fillStyle = "#d9d2bc";
@@ -774,7 +861,7 @@ function drawCentrifuge(x, y, rotation, spinProgress) {
     context.fill();
   }
 
-  drawCollectorContents(x, drumY, rotation);
+  drawCollectorContents(x, drumY, rotation, nodeIndex);
   context.restore();
 }
 
