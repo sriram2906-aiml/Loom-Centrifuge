@@ -42,6 +42,9 @@ const TRANSFER_DURATION = 1.1;
 const REFINEMENT_DURATION = 0.7;
 const SHUTTLE_MIN_X = 38;
 const SHUTTLE_MAX_X = 122;
+const WARP_KNOT_X = 84;
+const WARP_KNOT_RADIUS = 14;
+const WARP_MAX_RESISTANCE = 0.62;
 const REQUIRED_WARP_PASSES = 3;
 const WEFT_COLORS = ["#d9aa5d", "#bf7050", "#7fa89b", "#d8c6a2"];
 const NODE_LABELS = ["NODE A · SORT", "NODE B · REFINE", "NODE C · COLLECT"];
@@ -53,7 +56,12 @@ const SOLID_PROPS = [
   { x: 226, y: 431, width: 110, height: 74 },
 ];
 const centrifuge = { angle: 0, speed: 0, targetSpeed: 0 };
-const shuttle = { x: SHUTTLE_MIN_X, speed: 180, lastEdge: "left" };
+const shuttle = {
+  x: SHUTTLE_MIN_X,
+  speed: 180,
+  lastEdge: "left",
+  snagged: false,
+};
 const wovenRows = [];
 let totalWovenRows = 0;
 let collectedOreCount = 0;
@@ -228,6 +236,7 @@ function restartLevelOne() {
   weaveStatus.textContent = "Woven rows: 0";
   shuttle.x = SHUTTLE_MIN_X;
   shuttle.lastEdge = "left";
+  shuttle.snagged = false;
   player.x = 320;
   player.y = (GAME_HEIGHT - player.size) / 2;
   centrifuge.angle = 0;
@@ -237,7 +246,7 @@ function restartLevelOne() {
   resetOreBatch();
   status.textContent = "Rig idle · press Space to spin all three nodes";
   levelHint.textContent =
-    "No timer or penalties. Hold L/J to cross the loom 3 times, then press Space to run the rig.";
+    "No timer or penalties. The warp snags the shuttle; keep holding L/J to push through.";
   victoryScreen.hidden = true;
   canvas.focus();
 }
@@ -720,6 +729,10 @@ function recordWeftRow(edge) {
   }
   if (totalWovenRows === REQUIRED_WARP_PASSES) {
     levelHint.textContent = "Warp cleared! Press Space to start the three-node cascade.";
+  } else {
+    const remainingPasses = REQUIRED_WARP_PASSES - totalWovenRows;
+    levelHint.textContent =
+      `Warp loosened (${totalWovenRows}/${REQUIRED_WARP_PASSES}). Push through ${remainingPasses} more crossing${remainingPasses === 1 ? "" : "s"}.`;
   }
 }
 
@@ -1044,10 +1057,11 @@ function drawLoom(x, y) {
 
   const shuttleActive = keys.has("j") || keys.has("l");
   if (totalWovenRows < REQUIRED_WARP_PASSES) {
-    const warpTension = shuttleActive ? 9 : 3;
+    const warpTension = shuttle.snagged ? 14 : shuttleActive ? 9 : 3;
     const knotY = y + 101;
+    const knotX = x + WARP_KNOT_X + Math.sin(animationTime * 2) * 2;
     context.lineCap = "round";
-    context.lineWidth = 1.6;
+    context.lineWidth = shuttle.snagged ? 2.3 : 1.6;
     context.shadowBlur = shuttleActive ? 6 : 2;
     context.shadowColor = "#f2c878";
     for (let thread = 0; thread < 5; thread++) {
@@ -1074,15 +1088,16 @@ function drawLoom(x, y) {
       context.stroke();
     }
     context.shadowBlur = 0;
+    if (shuttle.snagged) {
+      context.strokeStyle = "rgb(255 218 143 / 75%)";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(knotX, knotY, 8, 0, Math.PI * 2);
+      context.stroke();
+    }
     context.fillStyle = "#f5d28b";
     context.beginPath();
-    context.arc(
-      x + 84 + Math.sin(animationTime * 2) * 2,
-      knotY,
-      shuttleActive ? 3 : 2,
-      0,
-      Math.PI * 2
-    );
+    context.arc(knotX, knotY, shuttle.snagged ? 4 : shuttleActive ? 3 : 2, 0, Math.PI * 2);
     context.fill();
   }
   context.restore();
@@ -1279,15 +1294,39 @@ function update(time) {
 
   const shuttleDirection = Number(keys.has("l")) - Number(keys.has("j"));
   if (shuttleDirection !== 0) {
+    const wasSnagged = shuttle.snagged;
+    const tangleActive = totalWovenRows < REQUIRED_WARP_PASSES;
+    const knotX = WARP_KNOT_X + Math.sin(animationTime * 2) * 2;
+    const proposedX = shuttle.x + shuttleDirection * shuttle.speed * delta;
+    const nearKnot =
+      tangleActive && Math.abs(proposedX - knotX) <= WARP_KNOT_RADIUS;
+    const remainingPasses = REQUIRED_WARP_PASSES - totalWovenRows;
+    const resistance = nearKnot
+      ? 1 - (remainingPasses / REQUIRED_WARP_PASSES) * WARP_MAX_RESISTANCE
+      : 1;
     shuttle.x = Math.max(
       SHUTTLE_MIN_X,
-      Math.min(SHUTTLE_MAX_X, shuttle.x + shuttleDirection * shuttle.speed * delta)
+      Math.min(
+        SHUTTLE_MAX_X,
+        shuttle.x + shuttleDirection * shuttle.speed * delta * resistance
+      )
     );
+    shuttle.snagged =
+      tangleActive && Math.abs(shuttle.x - knotX) <= WARP_KNOT_RADIUS;
+    if (shuttle.snagged && !wasSnagged) {
+      levelHint.textContent =
+        "The tangled warp is snagging the shuttle. Keep holding J/L to push through.";
+    }
     if (shuttle.x === SHUTTLE_MIN_X) {
       recordWeftRow("left");
     } else if (shuttle.x === SHUTTLE_MAX_X) {
       recordWeftRow("right");
     }
+  } else {
+    const tangleActive = totalWovenRows < REQUIRED_WARP_PASSES;
+    const knotX = WARP_KNOT_X + Math.sin(animationTime * 2) * 2;
+    shuttle.snagged =
+      tangleActive && Math.abs(shuttle.x - knotX) <= WARP_KNOT_RADIUS;
   }
 
   if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
