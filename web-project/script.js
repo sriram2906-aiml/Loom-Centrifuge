@@ -7,6 +7,7 @@ const levelHint = document.querySelector("#level-hint");
 const weaveStatus = document.querySelector("#weave-status");
 const oreStatus = document.querySelector("#ore-status");
 const oreProgress = document.querySelector("#ore-progress");
+const densityStatus = document.querySelector("#density-status");
 const collectionStatus = document.querySelector("#collection-status");
 const victoryScreen = document.querySelector("#level-victory");
 const replayButton = document.querySelector("#replay-level");
@@ -70,6 +71,7 @@ const LEVEL_SETTINGS = {
     separationSpinThreshold: 0.4,
     collectorSpinThreshold: 0.82,
     refinementDuration: 0.7,
+    advancedSeparation: false,
     victoryTitle: "A masterful separation!",
     victoryMessage:
       "You untangled the warp and routed all 6 ore pieces through sorting and refining into Node C.",
@@ -77,17 +79,20 @@ const LEVEL_SETTINGS = {
   2: {
     label: "LEVEL 2 · ADVANCED",
     goal:
-      "Push through 5 stronger warp snags, then keep the cascade spinning to refine and collect all 6 ore pieces.",
+      "Push through 5 stronger warp snags, sort all 3 dense and 3 light ores into their correct bands, then deliver all 6.",
     hint:
-      "Advanced run: the warp resists more, separation needs higher spin, and Node B refines longer.",
+      "Advanced run: separate dense ore to the outer band and light ore to the inner band; keep spinning through the longer refine.",
     requiredWarpPasses: 5,
     maxWarpResistance: 0.76,
     separationSpinThreshold: 0.55,
     collectorSpinThreshold: 0.94,
     refinementDuration: 1.15,
+    advancedSeparation: true,
+    denseOreRequired: 3,
+    lightOreRequired: 3,
     victoryTitle: "Cascade champion!",
     victoryMessage:
-      "You pushed through the advanced warp and refined all 6 ore pieces into Node C.",
+      "You pushed through the advanced warp, sorted all 3 dense and 3 light ores, and delivered all 6 to Node C.",
   },
 };
 const SOLID_PROPS = [
@@ -113,9 +118,35 @@ function getLevelSettings() {
   return LEVEL_SETTINGS[currentLevel];
 }
 
+function getOreSeparationCounts() {
+  const counts = {
+    dense: { separated: 0, total: 0 },
+    light: { separated: 0, total: 0 },
+  };
+
+  mixedOreSprite.fragments.forEach((fragment) => {
+    const group = fragment.density >= DENSITY_SPLIT ? counts.dense : counts.light;
+    group.total++;
+    if (fragment.separated) {
+      group.separated++;
+    }
+  });
+
+  return counts;
+}
+
+function formatDensityStatus(counts) {
+  return `Dense outer: ${counts.dense.separated}/${counts.dense.total} · Light inner: ${counts.light.separated}/${counts.light.total}`;
+}
+
 function isCurrentLevelComplete() {
+  const settings = getLevelSettings();
+  const densityCounts = getOreSeparationCounts();
   return (
-    totalWovenRows >= getLevelSettings().requiredWarpPasses &&
+    totalWovenRows >= settings.requiredWarpPasses &&
+    (!settings.advancedSeparation ||
+      (densityCounts.dense.separated >= settings.denseOreRequired &&
+        densityCounts.light.separated >= settings.lightOreRequired)) &&
     collectedOreCount === mixedOreSprite.fragments.length
   );
 }
@@ -125,6 +156,10 @@ function updateLevelPresentation() {
   levelLabel.textContent = settings.label;
   levelGoal.textContent = settings.goal;
   levelHint.textContent = settings.hint;
+  densityStatus.hidden = !settings.advancedSeparation;
+  densityStatus.textContent = formatDensityStatus(getOreSeparationCounts());
+  densityStatus.hidden = !settings.advancedSeparation;
+  densityStatus.textContent = formatDensityStatus(getOreSeparationCounts());
   victoryEyebrow.textContent = `LEVEL ${currentLevel} CLEARED`;
   victoryTitle.textContent = settings.victoryTitle;
   victoryMessage.textContent = settings.victoryMessage;
@@ -137,7 +172,9 @@ function updateLevelCompletion() {
   }
 
   levelHint.textContent =
-    `Level ${currentLevel} complete! Warp cleared and all 6 ore pieces reached Node C.`;
+    currentLevel === 2
+      ? "Level 2 complete! Dense and light ore sorted correctly; all 6 pieces reached Node C."
+      : "Level 1 complete! Warp cleared and all 6 ore pieces reached Node C.";
   victoryEyebrow.textContent = `LEVEL ${currentLevel} CLEARED`;
   victoryTitle.textContent = getLevelSettings().victoryTitle;
   victoryMessage.textContent = getLevelSettings().victoryMessage;
@@ -297,6 +334,7 @@ function resetOreBatch() {
   lastSeparatedCount = 0;
   oreStatus.textContent = `Separated ore: 0/${mixedOreSprite.fragments.length}`;
   oreProgress.value = 0;
+  densityStatus.textContent = formatDensityStatus(getOreSeparationCounts());
   collectionStatus.textContent = `Node C received: 0/${mixedOreSprite.fragments.length}`;
   levelHint.textContent = `Fresh Level ${currentLevel} batch ready. Spin the rig with Space.`;
 }
@@ -820,6 +858,11 @@ function updateOreSeparation(delta, spinProgress) {
     oreStatus.textContent = `Separated ore: ${separatedCount}/${fragments.length}`;
     oreProgress.value = separatedCount;
     lastSeparatedCount = separatedCount;
+  }
+
+  const densitySummary = formatDensityStatus(getOreSeparationCounts());
+  if (densityStatus.textContent !== densitySummary) {
+    densityStatus.textContent = densitySummary;
   }
 }
 
