@@ -15,6 +15,7 @@ body {
 
 .game {
   position: relative;
+  box-sizing: border-box;
   width: min(100%, 60rem);
   padding: clamp(1rem, 3vw, 2rem);
   background: #29211d;
@@ -181,7 +182,7 @@ canvas:focus-visible {
 }
 
 .level-victory {
-  position: absolute;
+  position: fixed;
   z-index: 1;
   inset: 0;
   display: grid;
@@ -198,6 +199,7 @@ canvas:focus-visible {
 }
 
 .level-victory__card {
+  box-sizing: border-box;
   width: min(100%, 25rem);
   padding: clamp(1.25rem, 5vw, 2rem);
   color: #f5e8d5;
@@ -255,11 +257,13 @@ canvas:focus-visible {
 }
 
 .game-hub {
-  position: absolute;
+  position: fixed;
   z-index: 3;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
   padding: clamp(1rem, 3vw, 2rem);
   background: rgb(25 18 15 / 82%);
   border: 1px solid rgb(239 189 120 / 35%);
@@ -272,7 +276,9 @@ canvas:focus-visible {
 }
 
 .game-hub__panel {
+  box-sizing: border-box;
   width: min(100%, 50rem);
+  margin: auto;
   padding: clamp(1.25rem, 4vw, 2.25rem);
   background: linear-gradient(145deg, #493328, #29211d);
   border: 1px solid #9a734f;
