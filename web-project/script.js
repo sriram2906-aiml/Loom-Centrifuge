@@ -4,6 +4,7 @@ const status = document.querySelector("#game-status");
 const levelLabel = document.querySelector("#level-label");
 const currentLevelStat = document.querySelector("#current-level-stat");
 const currentScoreDisplay = document.querySelector("#current-score");
+const warpLivesDisplay = document.querySelector("#warp-lives");
 const levelGoal = document.querySelector("#level-goal");
 const levelHint = document.querySelector("#level-hint");
 const weaveStatus = document.querySelector("#weave-status");
@@ -12,6 +13,7 @@ const oreProgress = document.querySelector("#ore-progress");
 const densityStatus = document.querySelector("#density-status");
 const collectionStatus = document.querySelector("#collection-status");
 const victoryScreen = document.querySelector("#level-victory");
+const victoryScore = document.querySelector("#victory-score");
 const replayButton = document.querySelector("#replay-level");
 const victoryHubButton = document.querySelector("#victory-hub");
 const victoryEyebrow = document.querySelector("#victory-eyebrow");
@@ -31,6 +33,12 @@ const levelOneHubStatus = document.querySelector("#hub-level-one-status");
 const levelTwoHubStatus = document.querySelector("#hub-level-two-status");
 const hubCurrentLevel = document.querySelector("#hub-current-level");
 const hubCurrentScore = document.querySelector("#hub-current-score");
+const hubWarpLives = document.querySelector("#hub-warp-lives");
+const defeatScreen = document.querySelector("#level-defeat");
+const defeatLevel = document.querySelector("#defeat-level");
+const defeatScore = document.querySelector("#defeat-score");
+const retryButton = document.querySelector("#retry-level");
+const defeatHubButton = document.querySelector("#defeat-hub");
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 const PLAYER_START_X = 212;
@@ -61,6 +69,8 @@ const PLAYER_MOVE_STEP = 8;
 const SCORE_PER_WARP_PASS = 50;
 const SCORE_PER_SEPARATED_ORE = 100;
 const LEVEL_COMPLETION_BONUS = 500;
+const STARTING_WARP_LIVES = 3;
+const WARP_STALL_DURATION = 3;
 const MAX_DRUM_SPEED = Math.PI * 3;
 const DRUM_ACCELERATION = 7.5;
 const ORE_WALL_RADIUS = 42;
@@ -85,7 +95,7 @@ const LEVEL_SETTINGS = {
     label: "LEVEL 1 · BEGINNER",
     goal:
       "Push the shuttle through 3 tangled-warp crossings, then route all 6 ore pieces through the sort, refine, and collector nodes.",
-    hint: "No timer or penalties. The warp snags the shuttle; keep holding L/J to push through.",
+    hint: "Avoid three 3-second warp stalls; there is no overall timer. Keep holding L/J to push through each snag.",
     requiredWarpPasses: 3,
     maxWarpResistance: 0.62,
     separationSpinThreshold: 0.4,
@@ -101,7 +111,7 @@ const LEVEL_SETTINGS = {
     goal:
       "Push through 5 stronger warp snags, sort all 3 dense and 3 light ores into their correct bands, then deliver all 6.",
     hint:
-      "Advanced run: separate dense ore to the outer band and light ore to the inner band; keep spinning through the longer refine.",
+      "Advanced run: separate dense ore to the outer band and light ore to the inner band. Avoid three 3-second warp stalls.",
     requiredWarpPasses: 5,
     maxWarpResistance: 0.76,
     separationSpinThreshold: 0.55,
@@ -136,6 +146,10 @@ let totalWovenRows = 0;
 let collectedOreCount = 0;
 let currentScore = 0;
 let completionBonusAwarded = false;
+let warpLives = STARTING_WARP_LIVES;
+let shuttleStallTime = 0;
+let stallPenaltyApplied = false;
+let isRunDefeated = false;
 
 function getLevelSettings() {
   return LEVEL_SETTINGS[currentLevel];
@@ -195,6 +209,11 @@ function updateScorePresentation() {
   hubCurrentScore.textContent = formattedScore;
 }
 
+function updateLivesPresentation() {
+  warpLivesDisplay.textContent = String(warpLives);
+  hubWarpLives.textContent = String(warpLives);
+}
+
 function addScore(points) {
   currentScore += points;
   updateScorePresentation();
@@ -211,7 +230,10 @@ function updateGameHubPresentation() {
   startLevelTwoButton.disabled = !levelTwoUnlocked;
   startLevelTwoButton.textContent = levelTwoUnlocked ? "Start Level 2" : "Level 2 Locked";
   hubCurrentLevel.textContent = `Level ${currentLevel}`;
-  continueHubButton.textContent = `Continue Level ${currentLevel}`;
+  hubWarpLives.textContent = String(warpLives);
+  continueHubButton.textContent = isRunDefeated
+    ? `Retry Level ${currentLevel}`
+    : `Continue Level ${currentLevel}`;
 }
 
 function updateLevelCompletion() {
@@ -233,14 +255,54 @@ function updateLevelCompletion() {
       : "Level 1 complete! Warp cleared and all 6 ore pieces reached Node C.";
   victoryEyebrow.textContent = `LEVEL ${currentLevel} CLEARED`;
   victoryTitle.textContent = getLevelSettings().victoryTitle;
-  victoryMessage.textContent =
-    `${getLevelSettings().victoryMessage} Final score: ${currentScore.toLocaleString()}.`;
+  victoryMessage.textContent = getLevelSettings().victoryMessage;
+  victoryScore.textContent = currentScore.toLocaleString();
   replayButton.textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
   if (victoryScreen.hidden) {
     victoryScreen.hidden = false;
     replayButton.focus();
   }
   return true;
+}
+
+function showDefeatScreen() {
+  isRunDefeated = true;
+  keys.clear();
+  mouseTarget.active = false;
+  defeatLevel.textContent = String(currentLevel);
+  defeatScore.textContent = currentScore.toLocaleString();
+  status.textContent = "Run over · retry the level or return to the Game Hub";
+  defeatScreen.hidden = false;
+  retryButton.focus();
+  updateGameHubPresentation();
+}
+
+function updateWarpStall(delta) {
+  if (!shuttle.snagged) {
+    shuttleStallTime = 0;
+    stallPenaltyApplied = false;
+    return;
+  }
+
+  if (stallPenaltyApplied) {
+    return;
+  }
+
+  shuttleStallTime += delta;
+  if (shuttleStallTime < WARP_STALL_DURATION) {
+    return;
+  }
+
+  stallPenaltyApplied = true;
+  warpLives = Math.max(0, warpLives - 1);
+  updateLivesPresentation();
+  if (warpLives === 0) {
+    showDefeatScreen();
+    return;
+  }
+
+  levelHint.textContent =
+    `Warp stall! ${warpLives} ${warpLives === 1 ? "life" : "lives"} left. Move out of the snag before trying again.`;
 }
 
 function intersectsAabb(first, second) {
@@ -405,7 +467,12 @@ function resetOreBatch() {
 function restartCurrentLevel() {
   currentScore = 0;
   completionBonusAwarded = false;
+  warpLives = STARTING_WARP_LIVES;
+  shuttleStallTime = 0;
+  stallPenaltyApplied = false;
+  isRunDefeated = false;
   updateScorePresentation();
+  updateLivesPresentation();
   totalWovenRows = 0;
   wovenRows.length = 0;
   weaveStatus.textContent = "Woven rows: 0";
@@ -431,6 +498,7 @@ function restartCurrentLevel() {
   status.textContent = "Rig idle · press Space to spin all three nodes";
   updateLevelPresentation();
   victoryScreen.hidden = true;
+  defeatScreen.hidden = true;
   canvas.focus();
 }
 
@@ -448,6 +516,7 @@ function openGameHub() {
   keys.clear();
   mouseTarget.active = false;
   victoryScreen.hidden = true;
+  defeatScreen.hidden = true;
   gameHub.hidden = false;
   updateGameHubPresentation();
   continueHubButton.focus();
@@ -455,7 +524,9 @@ function openGameHub() {
 
 function resumeFromGameHub() {
   gameHub.hidden = true;
-  if (isCurrentLevelComplete()) {
+  if (isRunDefeated) {
+    startLevel(currentLevel);
+  } else if (isCurrentLevelComplete()) {
     victoryScreen.hidden = false;
     replayButton.focus();
   } else {
@@ -1630,7 +1701,7 @@ function update(time) {
   previousTime = time;
   animationTime = time / 1000;
 
-  if (!gameHub.hidden) {
+  if (!gameHub.hidden || !victoryScreen.hidden || !defeatScreen.hidden) {
     draw();
     window.requestAnimationFrame(update);
     return;
@@ -1685,6 +1756,7 @@ function update(time) {
     shuttle.snagged =
       tangleActive && Math.abs(shuttle.x - knotX) <= WARP_KNOT_RADIUS;
   }
+  updateWarpStall(delta);
 
   if (centrifuge.targetSpeed > 0 && centrifuge.speed === MAX_DRUM_SPEED) {
     if (status.textContent.trim() !== "Rig spinning · press Space to stop") {
@@ -1755,7 +1827,11 @@ const movementKeys = new Set([
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
-  if (!victoryScreen.hidden || document.activeElement !== canvas) {
+  if (
+    !victoryScreen.hidden ||
+    !defeatScreen.hidden ||
+    document.activeElement !== canvas
+  ) {
     return;
   }
 
@@ -1811,6 +1887,8 @@ canvas.addEventListener("pointermove", (event) => {
 });
 replayButton.addEventListener("click", handleVictoryAction);
 victoryHubButton.addEventListener("click", openGameHub);
+retryButton.addEventListener("click", () => startLevel(currentLevel));
+defeatHubButton.addEventListener("click", openGameHub);
 openHubButton.addEventListener("click", openGameHub);
 startLevelOneButton.addEventListener("click", () => startLevel(1));
 startLevelTwoButton.addEventListener("click", () => startLevel(2));
@@ -1826,6 +1904,7 @@ counterclockwiseButton.addEventListener("click", () => setSpinDirection(-1));
 clockwiseButton.addEventListener("click", () => setSpinDirection(1));
 
 updateLevelPresentation();
+updateLivesPresentation();
 updateSpinButton();
 resizeCanvas();
 startLevelOneButton.focus();

@@ -24,6 +24,7 @@
       <div class="run-stats" role="group" aria-label="Current run">
         <p>Current level <strong id="current-level-stat">Level 1</strong></p>
         <p>Score <strong id="current-score" aria-live="polite">0</strong></p>
+        <p>Warp lives <strong id="warp-lives" aria-live="polite">3</strong></p>
       </div>
       <section class="level-brief" aria-labelledby="level-title">
         <div>
@@ -69,12 +70,13 @@
           <div class="hub-run-stats" role="group" aria-label="Current run">
             <p>Current level <strong id="hub-current-level">Level 1</strong></p>
             <p>Score <strong id="hub-current-score">0</strong></p>
+            <p>Warp lives <strong id="hub-warp-lives" aria-live="polite">3</strong></p>
           </div>
           <div class="game-hub__levels">
             <article class="hub-level">
               <p class="hub-level__tag">LEVEL 1 · BEGINNER</p>
               <h3>Untangle & sort</h3>
-              <p>Clear 3 warp crossings, then deliver 6 ore pieces to Node C.</p>
+              <p>Clear 3 warp crossings and deliver 6 ore pieces. Avoid three 3-second warp stalls.</p>
               <p class="hub-level__status" id="hub-level-one-status">Available</p>
               <button class="hub-level__button" id="hub-level-one" type="button">
                 Start Level 1
@@ -83,7 +85,7 @@
             <article class="hub-level hub-level--advanced">
               <p class="hub-level__tag">LEVEL 2 · ADVANCED</p>
               <h3>Master density</h3>
-              <p>Push through 5 snags, sort 3 dense and 3 light ores, and deliver all 6.</p>
+              <p>Sort 3 dense and 3 light ores, deliver all 6, and avoid three 3-second warp stalls.</p>
               <p class="hub-level__status" id="hub-level-two-status">Locked · clear Level 1 first</p>
               <button class="hub-level__button" id="hub-level-two" type="button" disabled>
                 Level 2 Locked
@@ -91,7 +93,7 @@
             </article>
           </div>
           <div class="game-hub__footer">
-            <span>Score points for warp crossings, sorted ore, and completing a level.</span>
+            <span>Score points for crossings, sorted ore, and level completion.</span>
             <button class="hub-continue" id="hub-continue" type="button">
               Continue Level 1
             </button>
@@ -113,12 +115,41 @@
           <p id="victory-message">
             You untangled the warp and routed all 6 ore pieces through sorting and refining into Node C.
           </p>
+          <p class="state-score">Final score <strong id="victory-score">0</strong></p>
           <button class="level-victory__button" id="replay-level" type="button">
             Start Level 2
           </button>
           <button
             class="level-victory__button level-victory__button--secondary"
             id="victory-hub"
+            type="button"
+          >
+            Back to Game Hub
+          </button>
+        </div>
+      </section>
+      <section
+        class="level-victory level-defeat"
+        id="level-defeat"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="defeat-title"
+        aria-describedby="defeat-message"
+        hidden
+      >
+        <div class="level-victory__card">
+          <p class="level-victory__eyebrow">LEVEL <span id="defeat-level">1</span> · RUN OVER</p>
+          <h2 id="defeat-title">The warp won this round</h2>
+          <p id="defeat-message">
+            Three extended warp stalls used all your lives. Retry the level and keep moving through each snag.
+          </p>
+          <p class="state-score">Final score <strong id="defeat-score">0</strong></p>
+          <button class="level-victory__button" id="retry-level" type="button">
+            Retry Level 1
+          </button>
+          <button
+            class="level-victory__button level-victory__button--secondary"
+            id="defeat-hub"
             type="button"
           >
             Back to Game Hub

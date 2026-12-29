@@ -127,6 +127,10 @@ h1 {
   font-size: 0.9rem;
 }
 
+.run-stats p:last-child strong {
+  color: #d7b16e;
+}
+
 .level-brief {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(12rem, 0.8fr);
@@ -258,6 +262,45 @@ canvas:focus-visible {
   margin: 0.8rem 0 1.4rem;
   color: #dfc7a8;
   line-height: 1.5;
+}
+
+.level-victory__card .state-score {
+  display: grid;
+  gap: 0.2rem;
+  margin: 1rem 0 1.25rem;
+  padding: 0.8rem;
+  background: rgb(25 18 15 / 55%);
+  border: 1px solid #806246;
+  border-radius: 0.6rem;
+}
+
+.state-score strong {
+  color: #efbd78;
+  font-size: 1.7rem;
+}
+
+.level-defeat {
+  z-index: 2;
+  background: rgb(35 16 15 / 84%);
+}
+
+.level-defeat .level-victory__card {
+  border-color: #b65e4d;
+}
+
+.level-defeat .level-victory__eyebrow,
+.level-defeat .state-score strong {
+  color: #e88770;
+}
+
+.level-defeat .state-score {
+  border-color: #8e5147;
+}
+
+.level-defeat .level-victory__button {
+  display: block;
+  width: 100%;
+  margin: 0.55rem 0 0;
 }
 
 .level-victory__button {
