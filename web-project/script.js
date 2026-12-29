@@ -112,6 +112,138 @@ function drawWindow(x, y) {
   context.fillRect(x - 12, y + 100, 134, 8);
 }
 
+function drawLoom(x, y) {
+  context.save();
+  context.fillStyle = "rgb(43 29 24 / 32%)";
+  context.beginPath();
+  context.ellipse(x + 76, y + 176, 82, 12, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#573827";
+  context.fillRect(x + 5, y + 18, 13, 151);
+  context.fillRect(x + 134, y + 18, 13, 151);
+  context.fillRect(x - 1, y + 12, 153, 15);
+  context.fillRect(x + 8, y + 155, 136, 14);
+  context.fillStyle = "#a77245";
+  context.fillRect(x + 9, y + 15, 137, 5);
+  context.fillRect(x + 10, y + 158, 132, 4);
+
+  context.strokeStyle = "#754b32";
+  context.lineWidth = 9;
+  context.beginPath();
+  context.moveTo(x + 14, y + 34);
+  context.lineTo(x + 42, y + 157);
+  context.moveTo(x + 140, y + 34);
+  context.lineTo(x + 112, y + 157);
+  context.stroke();
+
+  context.strokeStyle = "rgb(247 224 185 / 78%)";
+  context.lineWidth = 1;
+  for (let thread = 0; thread < 15; thread++) {
+    const threadX = x + 31 + thread * 7;
+    context.beginPath();
+    context.moveTo(threadX, y + 35);
+    context.lineTo(threadX, y + 146);
+    context.stroke();
+  }
+
+  context.fillStyle = "#2f625b";
+  context.fillRect(x + 27, y + 67, 106, 68);
+  context.save();
+  context.beginPath();
+  context.rect(x + 27, y + 67, 106, 68);
+  context.clip();
+  for (let stripe = 0; stripe < 106; stripe += 16) {
+    context.fillStyle = stripe % 32 === 0 ? "#c27b4d" : "#d7b16e";
+    context.globalAlpha = 0.9;
+    context.fillRect(x + 27 + stripe, y + 67, 7, 68);
+  }
+  context.globalAlpha = 1;
+  context.strokeStyle = "#f0d093";
+  context.lineWidth = 2;
+  for (let row = y + 76; row < y + 134; row += 12) {
+    context.beginPath();
+    context.moveTo(x + 30, row);
+    context.lineTo(x + 130, row);
+    context.stroke();
+  }
+  context.restore();
+
+  context.fillStyle = "#bc8551";
+  context.fillRect(x + 21, y + 59, 118, 8);
+  context.fillRect(x + 21, y + 135, 118, 8);
+  context.fillStyle = "#e3c28e";
+  for (let fringe = 0; fringe < 13; fringe++) {
+    context.fillRect(x + 30 + fringe * 8, y + 143, 2, 8);
+  }
+
+  context.fillStyle = "#d1a069";
+  context.beginPath();
+  context.moveTo(x + 41, y + 49);
+  context.lineTo(x + 89, y + 49);
+  context.lineTo(x + 80, y + 55);
+  context.lineTo(x + 50, y + 55);
+  context.closePath();
+  context.fill();
+  context.restore();
+}
+
+function drawYarnBasket(x, y) {
+  context.save();
+  context.fillStyle = "rgb(43 29 24 / 32%)";
+  context.beginPath();
+  context.ellipse(x + 54, y + 56, 61, 10, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#895437";
+  context.beginPath();
+  context.moveTo(x + 8, y + 17);
+  context.lineTo(x + 100, y + 17);
+  context.lineTo(x + 90, y + 57);
+  context.quadraticCurveTo(x + 54, y + 69, x + 18, y + 57);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#d1a06b";
+  context.lineWidth = 4;
+  context.stroke();
+
+  context.fillStyle = "#be8751";
+  context.fillRect(x + 6, y + 14, 96, 8);
+  context.strokeStyle = "rgb(239 194 135 / 70%)";
+  context.lineWidth = 2;
+  for (let row = y + 29; row < y + 56; row += 9) {
+    context.beginPath();
+    context.moveTo(x + 15, row);
+    context.quadraticCurveTo(x + 54, row + 8, x + 94, row);
+    context.stroke();
+  }
+
+  const yarn = [
+    { x: 30, y: 17, color: "#b95742" },
+    { x: 53, y: 10, color: "#dfad5f" },
+    { x: 76, y: 18, color: "#527a70" },
+  ];
+  yarn.forEach((ball) => {
+    context.fillStyle = ball.color;
+    context.beginPath();
+    context.ellipse(x + ball.x, y + ball.y, 15, 14, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "rgb(255 235 198 / 68%)";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.ellipse(x + ball.x, y + ball.y, 6, 13, 0.45, 0, Math.PI * 2);
+    context.stroke();
+  });
+
+  context.strokeStyle = "#dfad5f";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(x + 53, y + 20);
+  context.bezierCurveTo(x + 72, y + 41, x + 2, y + 48, x + 20, y + 73);
+  context.stroke();
+  context.restore();
+}
+
 function drawBackground() {
   const wall = context.createLinearGradient(0, 0, 0, 220);
   wall.addColorStop(0, "#4e3933");
@@ -181,6 +313,9 @@ function drawBackground() {
   context.beginPath();
   context.ellipse(480, 405, 178, 70, 0, 0, Math.PI * 2);
   context.stroke();
+
+  drawLoom(40, 250);
+  drawYarnBasket(790, 421);
 }
 
 function draw() {
