@@ -112,6 +112,64 @@ function drawWindow(x, y) {
   context.fillRect(x - 12, y + 100, 134, 8);
 }
 
+function drawOreCollectorRing(x, y, radius) {
+  const oreColors = ["#d9aa5d", "#8eb6a0", "#bf7050", "#d4c591"];
+
+  context.save();
+  context.strokeStyle = "#293536";
+  context.lineWidth = 14;
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.stroke();
+
+  context.strokeStyle = "#c18a51";
+  context.lineWidth = 7;
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.stroke();
+
+  context.strokeStyle = "#f0d39a";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.arc(x, y, radius + 5, 0, Math.PI * 2);
+  context.stroke();
+  context.beginPath();
+  context.arc(x, y, radius - 5, 0, Math.PI * 2);
+  context.stroke();
+
+  for (let segment = 0; segment < 12; segment++) {
+    const angle = (segment / 12) * Math.PI * 2;
+    const innerX = x + Math.cos(angle) * (radius - 6);
+    const innerY = y + Math.sin(angle) * (radius - 6);
+    const outerX = x + Math.cos(angle) * (radius + 6);
+    const outerY = y + Math.sin(angle) * (radius + 6);
+
+    context.strokeStyle = "#5c5142";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(innerX, innerY);
+    context.lineTo(outerX, outerY);
+    context.stroke();
+
+    context.save();
+    context.translate(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+    context.rotate(angle);
+    context.fillStyle = oreColors[segment % oreColors.length];
+    context.beginPath();
+    context.moveTo(0, -6);
+    context.lineTo(4, -1);
+    context.lineTo(2, 6);
+    context.lineTo(-3, 3);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "rgb(255 230 176 / 75%)";
+    context.lineWidth = 1;
+    context.stroke();
+    context.restore();
+  }
+  context.restore();
+}
+
 function drawCentrifuge(x, y) {
   context.save();
   context.fillStyle = "rgb(43 29 24 / 34%)";
@@ -144,6 +202,7 @@ function drawCentrifuge(x, y) {
   context.stroke();
 
   const drumY = y - 6;
+  drawOreCollectorRing(x, drumY, 78);
   const drum = context.createRadialGradient(x - 14, drumY - 18, 8, x, drumY, 71);
   drum.addColorStop(0, "#71817b");
   drum.addColorStop(0.72, "#334a4a");
